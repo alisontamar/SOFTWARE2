@@ -4,9 +4,11 @@ import Dashboard from './pages/Dashboard';
 import Internos from './pages/Internos';
 import Expediente from './pages/Expediente';
 import BeneficiosLegales from './pages/BeneficiosLegales';
+import Documentos from './pages/Documentos';
+import Traslados from './pages/Traslados';
 import { Interno } from './data/mockData';
 
-type Page = 'dashboard' | 'internos' | 'expediente' | 'beneficios';
+type Page = 'dashboard' | 'internos' | 'expediente' | 'beneficios' | 'documentos' | 'traslados';
 
 export default function App() {
   const [page, setPage] = useState<Page>('dashboard');
@@ -47,6 +49,12 @@ export default function App() {
       )}
       {page === 'beneficios' && (
         <BeneficiosLegales onViewExpediente={handleViewExpediente} />
+      )}
+      {page === 'documentos' && (
+        <Documentos />
+      )}
+      {page === 'traslados' && (
+        <Traslados />
       )}
     </Layout>
   );

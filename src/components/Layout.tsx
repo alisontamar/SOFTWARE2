@@ -10,9 +10,11 @@ import {
   ChevronRight,
   Wifi,
   LogOut,
+  FileStack,
+  ArrowLeftRight,
 } from 'lucide-react';
 
-type Page = 'dashboard' | 'internos' | 'expediente' | 'beneficios';
+type Page = 'dashboard' | 'internos' | 'expediente' | 'beneficios' | 'documentos' | 'traslados';
 
 interface LayoutProps {
   children: ReactNode;
@@ -27,6 +29,8 @@ const navItems = [
   { id: 'internos' as Page, label: 'Internos', icon: Users },
   { id: 'expediente' as Page, label: 'Expediente Único', icon: FileText },
   { id: 'beneficios' as Page, label: 'Beneficios Legales', icon: Shield },
+  { id: 'documentos' as Page, label: 'Gestión Documental', icon: FileStack },
+  { id: 'traslados' as Page, label: 'Traslados', icon: ArrowLeftRight },
 ];
 
 export default function Layout({ children, currentPage, onNavigate, searchValue = '', onSearch }: LayoutProps) {

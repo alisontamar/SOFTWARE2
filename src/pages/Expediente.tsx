@@ -1,16 +1,16 @@
 import { useState } from 'react';
 import {
   User, Scale, Heart, Star, Download, RefreshCw, ArrowLeftRight,
-  MapPin, Fingerprint, Calendar, Flag, CheckCircle, XCircle, ChevronLeft
+  MapPin, Fingerprint, Calendar, Flag, CheckCircle, XCircle, ChevronLeft, FileText
 } from 'lucide-react';
-import { Interno, internos } from '../data/mockData';
+import { Interno, internos, documentos } from '../data/mockData';
 
 interface ExpedienteProps {
   selected: Interno | null;
   onBack: () => void;
 }
 
-type Tab = 'general' | 'juridica' | 'medica' | 'conducta';
+type Tab = 'general' | 'juridica' | 'medica' | 'conducta' | 'documentos';
 
 export default function Expediente({ selected, onBack }: ExpedienteProps) {
   const [activeTab, setActiveTab] = useState<Tab>('general');
@@ -23,6 +23,7 @@ export default function Expediente({ selected, onBack }: ExpedienteProps) {
     { id: 'juridica', label: 'Situación Jurídica', icon: <Scale size={14} /> },
     { id: 'medica', label: 'Historial Médico', icon: <Heart size={14} /> },
     { id: 'conducta', label: 'Conducta y Rehab.', icon: <Star size={14} /> },
+    { id: 'documentos', label: 'Documentos', icon: <FileText size={14} /> },
   ];
 
   return (
@@ -125,6 +126,7 @@ export default function Expediente({ selected, onBack }: ExpedienteProps) {
           {activeTab === 'juridica' && <TabJuridica interno={interno} />}
           {activeTab === 'medica' && <TabMedica interno={interno} />}
           {activeTab === 'conducta' && <TabConducta interno={interno} />}
+          {activeTab === 'documentos' && <TabDocumentos internoId={interno.id} />}
         </div>
       </div>
     </div>
@@ -328,3 +330,129 @@ function InfoRow({ label, value, riesgo }: { label: string; value: string; riesg
     </tr>
   );
 }
+
+function TabDocumentos({ internoId }: { internoId: string }) {
+  const docsDelInterno = documentos.filter(d => d.internoId === internoId);
+  const [documentoSeleccionado, setDocumentoSeleccionado] = useState(docsDelInterno[0] || null);
+
+  const getEstadoBadge = (estado: string) => {
+    const estilos = {
+      'Vigente': 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30',
+      'Vencido': 'bg-red-500/20 text-red-400 border border-red-500/30',
+      'Pendiente Firma': 'bg-amber-500/20 text-amber-400 border border-amber-500/30',
+      'Archivado': 'bg-gray-600/20 text-gray-400 border border-gray-600/30',
+    };
+    return estilos[estado as keyof typeof estilos] || estilos['Vigente'];
+  };
+
+  if (docsDelInterno.length === 0) {
+    return (
+      <div className="text-center py-8 text-gray-500">
+        <FileText size={32} className="mx-auto mb-2 opacity-50" />
+        <p className="text-sm">No hay documentos registrados para este interno</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="grid grid-cols-3 gap-5">
+      <div className="col-span-1 bg-gray-800/50 rounded-xl border border-gray-700/50 p-4 max-h-96 overflow-y-auto">
+        <h3 className="text-sm font-semibold text-white mb-3">Documentos ({docsDelInterno.length})</h3>
+        <div className="space-y-2">
+          {docsDelInterno.map(doc => (
+            <button
+              key={doc.id}
+              onClick={() => setDocumentoSeleccionado(doc)}
+              className={`w-full text-left p-2.5 rounded-lg border transition-colors ${
+                documentoSeleccionado?.id === doc.id
+                  ? 'bg-blue-600/20 border-blue-500/40'
+                  : 'bg-gray-800 border-gray-700 hover:border-gray-600'
+              }`}
+            >
+              <p className="text-xs font-medium text-white truncate">{doc.tipo}</p>
+              <p className="text-xs text-gray-400 mt-0.5 truncate">{doc.nombre}</p>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {documentoSeleccionado && (
+        <div className="col-span-2 bg-gray-800/50 rounded-xl border border-gray-700/50 p-4">
+          <div className="flex items-start justify-between mb-4 pb-4 border-b border-gray-700/50">
+            <div>
+              <h3 className="text-sm font-semibold text-white">{documentoSeleccionado.nombre}</h3>
+              <p className="text-xs text-gray-400 mt-1">{documentoSeleccionado.descripcion}</p>
+            </div>
+            <span className={`text-xs font-semibold px-2.5 py-1 rounded whitespace-nowrap ${getEstadoBadge(documentoSeleccionado.estado)}`}>
+              {documentoSeleccionado.estado}
+            </span>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3 mb-4">
+            <div>
+              <p className="text-xs text-gray-500 mb-1">Tipo</p>
+              <p className="text-xs text-gray-200">{documentoSeleccionado.tipo}</p>
+            </div>
+            <div>
+              <p className="text-xs text-gray-500 mb-1">Institución</p>
+              <p className="text-xs text-gray-200">{documentoSeleccionado.institucion}</p>
+            </div>
+            <div>
+              <p className="text-xs text-gray-500 mb-1">Emisión</p>
+              <p className="text-xs text-gray-200">{documentoSeleccionado.fechaEmision}</p>
+            </div>
+            {documentoSeleccionado.fechaVencimiento && (
+              <div>
+                <p className="text-xs text-gray-500 mb-1">Vencimiento</p>
+                <p className={`text-xs ${documentoSeleccionado.estado === 'Vencido' ? 'text-red-400' : 'text-gray-200'}`}>
+                  {documentoSeleccionado.fechaVencimiento}
+                </p>
+              </div>
+            )}
+          </div>
+
+          <div className="grid grid-cols-2 gap-3 mb-4 pt-4 border-t border-gray-700/50">
+            <div>
+              <p className="text-xs text-gray-500 mb-1">Tamaño</p>
+              <p className="text-xs text-gray-200">{documentoSeleccionado.tamano}</p>
+            </div>
+            <div>
+              <p className="text-xs text-gray-500 mb-1">Ficha Técnica</p>
+              <p className="text-xs text-gray-200 font-mono">{documentoSeleccionado.fichaTecnica}</p>
+            </div>
+            <div>
+              <p className="text-xs text-gray-500 mb-1">Cargado por</p>
+              <p className="text-xs text-gray-200">{documentoSeleccionado.cargadoPor}</p>
+            </div>
+            <div>
+              <p className="text-xs text-gray-500 mb-1">Firma Digital</p>
+              <p className={`text-xs flex items-center gap-1 ${documentoSeleccionado.firmado ? 'text-emerald-400' : 'text-amber-400'}`}>
+                {documentoSeleccionado.firmado ? (
+                  <>
+                    <CheckCircle size={12} /> Firmado
+                  </>
+                ) : (
+                  <>
+                    <AlertCircle size={12} /> Sin firmar
+                  </>
+                )}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex gap-2">
+            <button className="flex-1 flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-xs px-3 py-2 rounded-lg transition-colors">
+              <Download size={13} />
+              Descargar
+            </button>
+            <button className="flex-1 flex items-center justify-center gap-2 bg-gray-700 hover:bg-gray-600 text-gray-300 text-xs px-3 py-2 rounded-lg transition-colors">
+              <FileText size={13} />
+              Ver
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
