@@ -1,4 +1,18 @@
-import { Users, AlertTriangle, CheckCircle, Clock, TrendingUp, Activity, Building2 } from 'lucide-react';
+import {
+  Users,
+  AlertTriangle,
+  CheckCircle,
+  Clock,
+  TrendingUp,
+  Activity,
+  Building2,
+  ArrowRight,
+  UserPlus,
+  Scale,
+  Search,
+  ShieldCheck
+} from 'lucide-react';
+
 import { recintos, alertasRecientes, internos } from '../data/mockData';
 
 interface DashboardProps {
@@ -7,61 +21,179 @@ interface DashboardProps {
 
 export default function Dashboard({ onNavigate }: DashboardProps) {
   const totalInternos = 156;
-  const listosIndulto = internos.filter(i => i.estadoBeneficio === 'LISTO PARA INDULTO' || i.estadoBeneficio === 'REQUISITOS COMPLETOS').length;
+  const listosIndulto = internos.filter(
+    i =>
+      i.estadoBeneficio === 'LISTO PARA INDULTO' ||
+      i.estadoBeneficio === 'REQUISITOS COMPLETOS'
+  ).length;
   const enRevision = internos.filter(i => i.estadoBeneficio === 'EN REVISION').length;
   const observados = internos.filter(i => i.estadoBeneficio === 'OBSERVADO').length;
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-white">Panel de Control</h1>
-        <p className="text-sm text-gray-400 mt-1">Sistema Unificado de Gestión Penitenciaria — Cochabamba</p>
+      <div className="relative overflow-hidden rounded-2xl border border-violet-500/20 bg-gradient-to-br from-slate-950 via-slate-900 to-violet-950/70 p-6 shadow-2xl shadow-violet-950/20">
+        <div className="absolute -right-20 -top-20 h-56 w-56 rounded-full bg-violet-500/20 blur-3xl" />
+        <div className="absolute -bottom-24 left-20 h-56 w-56 rounded-full bg-cyan-500/10 blur-3xl" />
+
+        <div className="relative flex items-start justify-between gap-5">
+          <div>
+            <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-cyan-400/20 bg-cyan-400/10 px-3 py-1 text-xs font-medium text-cyan-200">
+              <ShieldCheck size={14} />
+              Sistema penitenciario activo
+            </div>
+
+            <h1 className="text-3xl font-bold tracking-tight text-white">
+              Panel de Control
+            </h1>
+
+            <p className="mt-2 max-w-2xl text-sm text-slate-400">
+              Sistema Unificado de Gestión Penitenciaria — Cochabamba
+            </p>
+          </div>
+
+          <div className="hidden rounded-2xl border border-white/10 bg-white/5 px-5 py-4 text-right backdrop-blur md:block">
+            <p className="text-xs text-slate-400">Internos registrados</p>
+            <p className="mt-1 text-3xl font-bold text-white">{totalInternos}</p>
+          </div>
+        </div>
+
+        <div className="relative mt-6 grid grid-cols-3 gap-4">
+          <QuickAction
+            icon={<UserPlus size={20} />}
+            title="Registrar interno"
+            desc="Crear expediente electrónico"
+            color="violet"
+            onClick={() => onNavigate('internos')}
+          />
+
+          <QuickAction
+            icon={<Scale size={20} />}
+            title="Beneficios legales"
+            desc="Indultos y amnistías"
+            color="cyan"
+            onClick={() => onNavigate('beneficios')}
+          />
+
+          <QuickAction
+            icon={<Search size={20} />}
+            title="Consultar expediente"
+            desc="Buscar por CI o nombre"
+            color="fuchsia"
+            onClick={() => onNavigate('expediente')}
+          />
+        </div>
       </div>
 
       <div className="grid grid-cols-4 gap-4">
-        <StatCard icon={<Users size={20} />} label="Total Internos" value={totalInternos.toString()} sub="En todos los recintos" color="blue" />
-        <StatCard icon={<CheckCircle size={20} />} label="Listos para Proceso" value={listosIndulto.toString()} sub="Requisitos completos" color="emerald" />
-        <StatCard icon={<Clock size={20} />} label="En Validación Judicial" value={enRevision.toString()} sub="Pendientes de revisión" color="amber" />
-        <StatCard icon={<AlertTriangle size={20} />} label="Casos Observados" value={observados.toString()} sub="Requieren atención" color="red" />
+        <StatCard
+          icon={<Users size={20} />}
+          label="Total Internos"
+          value={totalInternos.toString()}
+          sub="En todos los recintos"
+          color="violet"
+        />
+
+        <StatCard
+          icon={<CheckCircle size={20} />}
+          label="Listos para Proceso"
+          value={listosIndulto.toString()}
+          sub="Requisitos completos"
+          color="cyan"
+        />
+
+        <StatCard
+          icon={<Clock size={20} />}
+          label="En Validación Judicial"
+          value={enRevision.toString()}
+          sub="Pendientes de revisión"
+          color="amber"
+        />
+
+        <StatCard
+          icon={<AlertTriangle size={20} />}
+          label="Casos Observados"
+          value={observados.toString()}
+          sub="Requieren atención"
+          color="rose"
+        />
       </div>
 
       <div className="grid grid-cols-3 gap-5">
-        <div className="col-span-2 bg-gray-900 rounded-xl border border-gray-800 p-5">
-          <div className="flex items-center justify-between mb-4">
+        <div className="col-span-2 rounded-2xl border border-slate-800 bg-slate-950/80 p-5 shadow-xl shadow-slate-950/30">
+          <div className="mb-5 flex items-center justify-between">
             <div>
-              <h2 className="text-base font-semibold text-white flex items-center gap-2">
-                <Building2 size={16} className="text-blue-400" />
+              <h2 className="flex items-center gap-2 text-base font-semibold text-white">
+                <span className="rounded-lg border border-violet-500/20 bg-violet-500/10 p-2 text-violet-300">
+                  <Building2 size={16} />
+                </span>
                 Capacidad por Recinto
               </h2>
-              <p className="text-xs text-gray-500 mt-0.5">Nivel de hacinamiento actual</p>
+
+              <p className="mt-1 text-xs text-slate-500">
+                Nivel de hacinamiento actual
+              </p>
             </div>
+
             <button
               onClick={() => onNavigate('internos')}
-              className="text-xs text-blue-400 hover:text-blue-300 transition-colors"
+              className="group inline-flex items-center gap-2 rounded-xl border border-violet-400/30 bg-violet-500/10 px-4 py-2 text-xs font-semibold text-violet-200 transition-all duration-300 hover:-translate-y-0.5 hover:border-violet-300/70 hover:bg-violet-500/20 hover:shadow-lg hover:shadow-violet-500/10"
             >
               Ver internos
+              <ArrowRight
+                size={14}
+                className="transition-transform duration-300 group-hover:translate-x-1"
+              />
             </button>
           </div>
+
           <div className="space-y-4">
             {recintos.map((r) => {
               const pct = Math.round((r.poblacion / r.capacidad) * 100);
-              const color = pct > 400 ? 'bg-red-500' : pct > 200 ? 'bg-amber-500' : 'bg-emerald-500';
-              const textColor = pct > 400 ? 'text-red-400' : pct > 200 ? 'text-amber-400' : 'text-emerald-400';
+
+              const color =
+                pct > 400
+                  ? 'from-rose-500 to-red-500'
+                  : pct > 200
+                    ? 'from-amber-400 to-orange-500'
+                    : 'from-cyan-400 to-emerald-400';
+
+              const textColor =
+                pct > 400
+                  ? 'text-rose-300'
+                  : pct > 200
+                    ? 'text-amber-300'
+                    : 'text-cyan-300';
+
               return (
-                <div key={r.nombre}>
-                  <div className="flex justify-between items-center mb-1.5">
-                    <span className="text-sm text-gray-300">{r.nombre}</span>
-                    <span className={`text-xs font-bold ${textColor}`}>{pct}% ocupado</span>
+                <div
+                  key={r.nombre}
+                  className="rounded-xl border border-slate-800 bg-slate-900/60 p-4 transition-all duration-300 hover:border-violet-500/30 hover:bg-slate-900"
+                >
+                  <div className="mb-2 flex items-center justify-between">
+                    <span className="text-sm font-medium text-slate-200">
+                      {r.nombre}
+                    </span>
+
+                    <span className={`text-xs font-bold ${textColor}`}>
+                      {pct}% ocupado
+                    </span>
                   </div>
-                  <div className="h-2 bg-gray-800 rounded-full overflow-hidden">
+
+                  <div className="h-2.5 overflow-hidden rounded-full bg-slate-800">
                     <div
-                      className={`h-full rounded-full ${color} transition-all`}
+                      className={`h-full rounded-full bg-gradient-to-r ${color} transition-all duration-500`}
                       style={{ width: `${Math.min(pct / 6, 100)}%` }}
                     />
                   </div>
-                  <div className="flex justify-between mt-1">
-                    <span className="text-xs text-gray-600">Capacidad: {r.capacidad}</span>
-                    <span className="text-xs text-gray-400">Población: {r.poblacion}</span>
+
+                  <div className="mt-2 flex justify-between">
+                    <span className="text-xs text-slate-500">
+                      Capacidad: {r.capacidad}
+                    </span>
+
+                    <span className="text-xs text-slate-400">
+                      Población: {r.poblacion}
+                    </span>
                   </div>
                 </div>
               );
@@ -69,25 +201,46 @@ export default function Dashboard({ onNavigate }: DashboardProps) {
           </div>
         </div>
 
-        <div className="bg-gray-900 rounded-xl border border-gray-800 p-5">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-base font-semibold text-white flex items-center gap-2">
-              <Activity size={16} className="text-amber-400" />
+        <div className="rounded-2xl border border-slate-800 bg-slate-950/80 p-5 shadow-xl shadow-slate-950/30">
+          <div className="mb-5 flex items-center justify-between">
+            <h2 className="flex items-center gap-2 text-base font-semibold text-white">
+              <span className="rounded-lg border border-amber-500/20 bg-amber-500/10 p-2 text-amber-300">
+                <Activity size={16} />
+              </span>
               Alertas Recientes
             </h2>
-            <span className="text-xs bg-red-500/20 text-red-400 border border-red-500/30 px-2 py-0.5 rounded-full font-medium">
+
+            <span className="rounded-full border border-rose-400/30 bg-rose-500/10 px-2.5 py-1 text-xs font-semibold text-rose-300">
               {alertasRecientes.length} nuevas
             </span>
           </div>
+
           <div className="space-y-3">
             {alertasRecientes.map((a, i) => (
-              <div key={i} className="flex gap-3 p-3 rounded-lg bg-gray-800/60 hover:bg-gray-800 transition-colors cursor-pointer">
-                <div className={`w-2 h-2 rounded-full mt-1.5 flex-shrink-0 ${
-                  a.urgencia === 'alta' ? 'bg-red-500' : a.urgencia === 'media' ? 'bg-amber-500' : 'bg-blue-500'
-                }`} />
-                <div className="min-w-0">
-                  <p className="text-xs text-gray-200 leading-snug">{a.mensaje}</p>
-                  <p className="text-xs text-gray-500 mt-0.5">{a.fecha}</p>
+              <div
+                key={i}
+                className="group rounded-xl border border-slate-800 bg-slate-900/60 p-3 transition-all duration-300 hover:-translate-y-0.5 hover:border-violet-500/30 hover:bg-slate-900"
+              >
+                <div className="flex gap-3">
+                  <div
+                    className={`mt-1.5 h-2.5 w-2.5 flex-shrink-0 rounded-full shadow-lg ${
+                      a.urgencia === 'alta'
+                        ? 'bg-rose-500 shadow-rose-500/40'
+                        : a.urgencia === 'media'
+                          ? 'bg-amber-400 shadow-amber-400/40'
+                          : 'bg-cyan-400 shadow-cyan-400/40'
+                    }`}
+                  />
+
+                  <div className="min-w-0">
+                    <p className="text-xs leading-snug text-slate-200">
+                      {a.mensaje}
+                    </p>
+
+                    <p className="mt-1 text-xs text-slate-500">
+                      {a.fecha}
+                    </p>
+                  </div>
                 </div>
               </div>
             ))}
@@ -95,81 +248,186 @@ export default function Dashboard({ onNavigate }: DashboardProps) {
         </div>
       </div>
 
-      <div className="bg-gray-900 rounded-xl border border-gray-800 p-5">
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="text-base font-semibold text-white flex items-center gap-2">
-            <TrendingUp size={16} className="text-emerald-400" />
-            Accesos Rápidos
-          </h2>
-        </div>
-        <div className="grid grid-cols-3 gap-3">
-          <QuickAction
-            title="Registrar nuevo interno"
-            desc="Crear expediente electrónico"
-            color="blue"
-            onClick={() => onNavigate('internos')}
-          />
-          <QuickAction
-            title="Revisar beneficios legales"
-            desc="Panel de indultos y amnistías"
-            color="emerald"
-            onClick={() => onNavigate('beneficios')}
-          />
-          <QuickAction
-            title="Consultar expediente"
-            desc="Buscar por CI o nombre"
-            color="amber"
-            onClick={() => onNavigate('expediente')}
-          />
+      <div className="rounded-2xl border border-slate-800 bg-gradient-to-r from-slate-950 via-slate-900 to-slate-950 p-5">
+        <div className="flex items-center justify-between gap-4">
+          <div>
+            <h2 className="flex items-center gap-2 text-base font-semibold text-white">
+              <TrendingUp size={16} className="text-cyan-300" />
+              Resumen operativo
+            </h2>
+
+            <p className="mt-1 text-xs text-slate-500">
+              Vista general del estado actual de los procesos registrados.
+            </p>
+          </div>
+
+          <div className="flex gap-3">
+            <MiniBadge label="Procesos activos" value={enRevision.toString()} color="cyan" />
+            <MiniBadge label="Casos observados" value={observados.toString()} color="rose" />
+            <MiniBadge label="Listos" value={listosIndulto.toString()} color="violet" />
+          </div>
         </div>
       </div>
     </div>
   );
 }
 
-function StatCard({ icon, label, value, sub, color }: {
+function StatCard({
+  icon,
+  label,
+  value,
+  sub,
+  color
+}: {
   icon: React.ReactNode;
   label: string;
   value: string;
   sub: string;
-  color: 'blue' | 'emerald' | 'amber' | 'red';
+  color: 'violet' | 'cyan' | 'amber' | 'rose';
 }) {
   const colors = {
-    blue: 'bg-blue-500/10 text-blue-400 border-blue-500/20',
-    emerald: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20',
-    amber: 'bg-amber-500/10 text-amber-400 border-amber-500/20',
-    red: 'bg-red-500/10 text-red-400 border-red-500/20',
+    violet: {
+      card: 'hover:border-violet-400/40 hover:shadow-violet-500/10',
+      icon: 'bg-violet-500/10 text-violet-300 border-violet-500/20',
+      glow: 'bg-violet-500/10'
+    },
+    cyan: {
+      card: 'hover:border-cyan-400/40 hover:shadow-cyan-500/10',
+      icon: 'bg-cyan-500/10 text-cyan-300 border-cyan-500/20',
+      glow: 'bg-cyan-500/10'
+    },
+    amber: {
+      card: 'hover:border-amber-400/40 hover:shadow-amber-500/10',
+      icon: 'bg-amber-500/10 text-amber-300 border-amber-500/20',
+      glow: 'bg-amber-500/10'
+    },
+    rose: {
+      card: 'hover:border-rose-400/40 hover:shadow-rose-500/10',
+      icon: 'bg-rose-500/10 text-rose-300 border-rose-500/20',
+      glow: 'bg-rose-500/10'
+    },
   };
+
   return (
-    <div className="bg-gray-900 rounded-xl border border-gray-800 p-5">
-      <div className={`inline-flex p-2.5 rounded-lg border ${colors[color]} mb-3`}>
-        {icon}
+    <div
+      className={`group relative overflow-hidden rounded-2xl border border-slate-800 bg-slate-950/80 p-5 shadow-lg shadow-slate-950/20 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl ${colors[color].card}`}
+    >
+      <div
+        className={`absolute -right-10 -top-10 h-28 w-28 rounded-full blur-2xl transition-opacity duration-300 group-hover:opacity-100 ${colors[color].glow}`}
+      />
+
+      <div className="relative">
+        <div className={`mb-4 inline-flex rounded-xl border p-2.5 ${colors[color].icon}`}>
+          {icon}
+        </div>
+
+        <p className="text-3xl font-bold tracking-tight text-white">
+          {value}
+        </p>
+
+        <p className="mt-1 text-sm font-medium text-slate-300">
+          {label}
+        </p>
+
+        <p className="mt-1 text-xs text-slate-500">
+          {sub}
+        </p>
       </div>
-      <p className="text-2xl font-bold text-white">{value}</p>
-      <p className="text-sm font-medium text-gray-300 mt-0.5">{label}</p>
-      <p className="text-xs text-gray-500 mt-0.5">{sub}</p>
     </div>
   );
 }
 
-function QuickAction({ title, desc, color, onClick }: {
+function QuickAction({
+  icon,
+  title,
+  desc,
+  color,
+  onClick
+}: {
+  icon: React.ReactNode;
   title: string;
   desc: string;
-  color: 'blue' | 'emerald' | 'amber';
+  color: 'violet' | 'cyan' | 'fuchsia';
   onClick: () => void;
 }) {
   const colors = {
-    blue: 'border-blue-500/30 hover:border-blue-500/60 hover:bg-blue-500/5',
-    emerald: 'border-emerald-500/30 hover:border-emerald-500/60 hover:bg-emerald-500/5',
-    amber: 'border-amber-500/30 hover:border-amber-500/60 hover:bg-amber-500/5',
+    violet: {
+      button:
+        'border-violet-400/30 from-violet-500/20 to-violet-950/20 hover:border-violet-300/70 hover:shadow-violet-500/20',
+      icon:
+        'border-violet-300/30 bg-violet-400/10 text-violet-200',
+      arrow: 'text-violet-200'
+    },
+    cyan: {
+      button:
+        'border-cyan-400/30 from-cyan-500/20 to-cyan-950/20 hover:border-cyan-300/70 hover:shadow-cyan-500/20',
+      icon:
+        'border-cyan-300/30 bg-cyan-400/10 text-cyan-200',
+      arrow: 'text-cyan-200'
+    },
+    fuchsia: {
+      button:
+        'border-fuchsia-400/30 from-fuchsia-500/20 to-fuchsia-950/20 hover:border-fuchsia-300/70 hover:shadow-fuchsia-500/20',
+      icon:
+        'border-fuchsia-300/30 bg-fuchsia-400/10 text-fuchsia-200',
+      arrow: 'text-fuchsia-200'
+    },
   };
+
   return (
     <button
       onClick={onClick}
-      className={`text-left p-4 rounded-lg border bg-gray-800/40 transition-all ${colors[color]}`}
+      className={`group relative overflow-hidden rounded-2xl border bg-gradient-to-br p-4 text-left shadow-lg shadow-black/10 backdrop-blur transition-all duration-300 hover:-translate-y-1 hover:shadow-xl ${colors[color].button}`}
     >
-      <p className="text-sm font-semibold text-white">{title}</p>
-      <p className="text-xs text-gray-400 mt-1">{desc}</p>
+      <div className="absolute inset-0 opacity-0 transition-opacity duration-300 group-hover:opacity-100">
+        <div className="absolute -right-10 -top-10 h-28 w-28 rounded-full bg-white/10 blur-2xl" />
+      </div>
+
+      <div className="relative flex items-center justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <div className={`rounded-xl border p-2.5 ${colors[color].icon}`}>
+            {icon}
+          </div>
+
+          <div>
+            <p className="text-sm font-bold text-white">
+              {title}
+            </p>
+
+            <p className="mt-1 text-xs text-slate-300">
+              {desc}
+            </p>
+          </div>
+        </div>
+
+        <ArrowRight
+          size={18}
+          className={`opacity-70 transition-all duration-300 group-hover:translate-x-1 group-hover:opacity-100 ${colors[color].arrow}`}
+        />
+      </div>
     </button>
+  );
+}
+
+function MiniBadge({
+  label,
+  value,
+  color
+}: {
+  label: string;
+  value: string;
+  color: 'violet' | 'cyan' | 'rose';
+}) {
+  const colors = {
+    violet: 'border-violet-400/20 bg-violet-500/10 text-violet-200',
+    cyan: 'border-cyan-400/20 bg-cyan-500/10 text-cyan-200',
+    rose: 'border-rose-400/20 bg-rose-500/10 text-rose-200',
+  };
+
+  return (
+    <div className={`rounded-xl border px-4 py-2 ${colors[color]}`}>
+      <p className="text-[11px] text-slate-400">{label}</p>
+      <p className="text-lg font-bold leading-none text-white">{value}</p>
+    </div>
   );
 }
