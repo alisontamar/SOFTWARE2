@@ -1,27 +1,27 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { CheckCircle, XCircle, Eye, ArrowLeftRight, Shield } from 'lucide-react';
 import { internos, Interno } from '../data/mockData';
 
-interface BeneficiosLegalesProps {
-  onViewExpediente: (interno: Interno) => void;
-}
-
 type FiltroTab = 'todos' | 'listos' | 'revision' | 'observados';
 
-export default function BeneficiosLegales({ onViewExpediente }: BeneficiosLegalesProps) {
+export default function BeneficiosLegales() {
   const [filtro, setFiltro] = useState<FiltroTab>('todos');
 
-  const filtered = internos.filter(i => {
-    if (filtro === 'listos') return i.estadoBeneficio === 'LISTO PARA INDULTO' || i.estadoBeneficio === 'REQUISITOS COMPLETOS';
+  const filtered = internos.filter((i) => {
+    if (filtro === 'listos')
+      return i.estadoBeneficio === 'LISTO PARA INDULTO' || i.estadoBeneficio === 'REQUISITOS COMPLETOS';
     if (filtro === 'revision') return i.estadoBeneficio === 'EN REVISION';
     if (filtro === 'observados') return i.estadoBeneficio === 'OBSERVADO';
     return true;
   });
 
   const totals = {
-    listos: internos.filter(i => i.estadoBeneficio === 'LISTO PARA INDULTO' || i.estadoBeneficio === 'REQUISITOS COMPLETOS').length,
-    revision: internos.filter(i => i.estadoBeneficio === 'EN REVISION').length,
-    observados: internos.filter(i => i.estadoBeneficio === 'OBSERVADO').length,
+    listos: internos.filter(
+      (i) => i.estadoBeneficio === 'LISTO PARA INDULTO' || i.estadoBeneficio === 'REQUISITOS COMPLETOS'
+    ).length,
+    revision: internos.filter((i) => i.estadoBeneficio === 'EN REVISION').length,
+    observados: internos.filter((i) => i.estadoBeneficio === 'OBSERVADO').length,
   };
 
   const tabs: { id: FiltroTab; label: string; count?: number; color?: string }[] = [
@@ -36,7 +36,10 @@ export default function BeneficiosLegales({ onViewExpediente }: BeneficiosLegale
       <div className="flex items-start justify-between">
         <div>
           <h1 className="text-2xl font-bold text-white">Panel de Beneficios Legales y Alertas</h1>
-          <p className="text-sm text-gray-400 mt-1">Sistema automatizado de monitoreo de cumplimiento de requisitos para indultos y beneficios penitenciarios según normativa vigente.</p>
+          <p className="text-sm text-gray-400 mt-1">
+            Sistema automatizado de monitoreo de cumplimiento de requisitos para indultos y beneficios
+            penitenciarios según normativa vigente.
+          </p>
         </div>
         <button className="flex items-center gap-2 bg-gray-800 hover:bg-gray-700 border border-gray-700 text-gray-200 text-sm font-medium px-4 py-2.5 rounded-lg transition-colors">
           <ArrowLeftRight size={14} />
@@ -45,7 +48,7 @@ export default function BeneficiosLegales({ onViewExpediente }: BeneficiosLegale
       </div>
 
       <div className="flex gap-1 bg-gray-900 border border-gray-800 rounded-xl p-1">
-        {tabs.map(tab => (
+        {tabs.map((tab) => (
           <button
             key={tab.id}
             onClick={() => setFiltro(tab.id)}
@@ -64,78 +67,97 @@ export default function BeneficiosLegales({ onViewExpediente }: BeneficiosLegale
       </div>
 
       <div className="grid grid-cols-2 gap-4">
-        {filtered.map(interno => (
-          <InternoCard key={interno.id} interno={interno} onViewExpediente={onViewExpediente} />
+        {filtered.map((interno) => (
+          <InternoCard key={interno.id} interno={interno} />
         ))}
       </div>
 
       <div className="grid grid-cols-3 gap-4">
-        <SummaryBox value={totals.listos} label="Listos para Procesar" sub="Internos con checklist 100% completado" color="blue" />
-        <SummaryBox value={totals.revision} label="En Validación Judicial" sub="Casos pendientes de interoperabilidad" color="amber" />
-        <SummaryBox value={totals.observados} label="Observados" sub="Casos con requisitos invalidados o expirados" color="red" />
+        <SummaryBox
+          value={totals.listos}
+          label="Listos para Procesar"
+          sub="Internos con checklist 100% completado"
+          color="blue"
+        />
+        <SummaryBox
+          value={totals.revision}
+          label="En Validación Judicial"
+          sub="Casos pendientes de interoperabilidad"
+          color="amber"
+        />
+        <SummaryBox
+          value={totals.observados}
+          label="Observados"
+          sub="Casos con requisitos invalidados o expirados"
+          color="red"
+        />
       </div>
     </div>
   );
 }
 
-function InternoCard({ interno, onViewExpediente }: { interno: Interno; onViewExpediente: (i: Interno) => void }) {
-  const isListo = interno.estadoBeneficio === 'LISTO PARA INDULTO' || interno.estadoBeneficio === 'REQUISITOS COMPLETOS';
+function InternoCard({ interno }: { interno: Interno }) {
+  const navigate = useNavigate();
+  const isListo =
+    interno.estadoBeneficio === 'LISTO PARA INDULTO' ||
+    interno.estadoBeneficio === 'REQUISITOS COMPLETOS';
   const reqs = interno.requisitos;
 
-  const reqItems = isListo
-    ? [
-      { label: 'Sentencia Ejecutoriada', value: reqs.sentenciaEjecutoriada },
-      { label: 'Conducta Buena/Muy Buena', value: reqs.conductaBuena },
-      { label: `${reqs.porcentajePenaCumplida}% de la pena cumplida`, value: reqs.porcentajePenaCumplida >= 50 },
-      { label: 'Certificado REJAP vigente', value: reqs.certificadoREJAP },
-    ]
-    : [
-      { label: 'Sentencia Ejecutoriada', value: reqs.sentenciaEjecutoriada },
-      { label: 'Conducta Buena', value: reqs.conductaBuena },
-      { label: '1/2 de la pena cumplida', value: reqs.porcentajePenaCumplida >= 50 },
-      { label: 'Certificado REJAP', value: reqs.certificadoREJAP },
-    ];
+  const reqItems = [
+    { label: 'Sentencia Ejecutoriada', value: reqs.sentenciaEjecutoriada },
+    { label: 'Conducta Buena/Muy Buena', value: reqs.conductaBuena },
+    { label: `${reqs.porcentajePenaCumplida}% de la pena cumplida`, value: reqs.porcentajePenaCumplida >= 50 },
+    { label: 'Certificado REJAP vigente', value: reqs.certificadoREJAP },
+  ];
 
-  const badgeStyle = {
+  const badgeStyle: Record<string, string> = {
     'LISTO PARA INDULTO': 'bg-blue-600 text-white text-xs font-bold px-2 py-0.5 rounded',
     'EN REVISION': 'bg-amber-500/20 text-amber-400 border border-amber-500/30 text-xs font-bold px-2 py-0.5 rounded',
     'REQUISITOS COMPLETOS': 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 text-xs font-bold px-2 py-0.5 rounded',
-    'OBSERVADO': 'bg-red-500/20 text-red-400 border border-red-500/30 text-xs font-bold px-2 py-0.5 rounded',
+    OBSERVADO: 'bg-red-500/20 text-red-400 border border-red-500/30 text-xs font-bold px-2 py-0.5 rounded',
   };
 
   return (
     <div className="bg-gray-900 rounded-xl border border-gray-800 p-5 hover:border-gray-700 transition-colors">
       <div className="flex gap-4">
         <div className="w-14 h-14 rounded-xl bg-gray-700 flex items-center justify-center text-base font-bold text-white flex-shrink-0">
-          {interno.nombre.split(',')[0].charAt(0)}{interno.nombre.split(' ')[1]?.charAt(0) || ''}
+          {interno.nombre.charAt(0)}
+          {interno.nombre.split(' ')[1]?.charAt(0) ?? ''}
         </div>
         <div className="flex-1 min-w-0">
           <div className="flex items-start justify-between gap-2">
             <div>
               <p className="text-sm font-semibold text-white">{interno.nombre}</p>
-              <p className="text-xs text-gray-500">ID: {interno.id} | Pabellón {interno.pabellon}</p>
+              <p className="text-xs text-gray-500">
+                ID: {interno.id} | Pabellón {interno.pabellon}
+              </p>
             </div>
             {interno.estadoBeneficio && (
               <span className={badgeStyle[interno.estadoBeneficio]}>{interno.estadoBeneficio}</span>
             )}
           </div>
           <div className="mt-3">
-            <p className="text-xs text-gray-500 mb-2 font-medium uppercase tracking-wider">Requisitos del Sistema</p>
+            <p className="text-xs text-gray-500 mb-2 font-medium uppercase tracking-wider">
+              Requisitos del Sistema
+            </p>
             <div className="grid grid-cols-2 gap-1.5">
               {reqItems.map((r, i) => (
                 <div key={i} className="flex items-center gap-1.5">
-                  {r.value
-                    ? <CheckCircle size={12} className="text-emerald-400 flex-shrink-0" />
-                    : <XCircle size={12} className="text-red-400 flex-shrink-0" />
-                  }
-                  <span className={`text-xs leading-tight ${r.value ? 'text-gray-300' : 'text-red-400'}`}>{r.label}</span>
+                  {r.value ? (
+                    <CheckCircle size={12} className="text-emerald-400 flex-shrink-0" />
+                  ) : (
+                    <XCircle size={12} className="text-red-400 flex-shrink-0" />
+                  )}
+                  <span className={`text-xs leading-tight ${r.value ? 'text-gray-300' : 'text-red-400'}`}>
+                    {r.label}
+                  </span>
                 </div>
               ))}
             </div>
           </div>
           <div className="flex gap-2 mt-3">
             <button
-              onClick={() => onViewExpediente(interno)}
+              onClick={() => navigate(`/expediente/${interno.id}`)}
               className={`flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg transition-colors ${
                 isListo
                   ? 'bg-blue-600 hover:bg-blue-700 text-white'
@@ -146,7 +168,7 @@ function InternoCard({ interno, onViewExpediente }: { interno: Interno; onViewEx
               {isListo ? 'Iniciar Expediente' : 'Solicitar REJAP'}
             </button>
             <button
-              onClick={() => onViewExpediente(interno)}
+              onClick={() => navigate(`/expediente/${interno.id}`)}
               className="flex items-center gap-1 text-xs text-gray-400 hover:text-gray-200 transition-colors px-2 py-1.5 rounded-lg hover:bg-gray-800"
             >
               <Eye size={12} />
@@ -158,7 +180,17 @@ function InternoCard({ interno, onViewExpediente }: { interno: Interno; onViewEx
   );
 }
 
-function SummaryBox({ value, label, sub, color }: { value: number; label: string; sub: string; color: 'blue' | 'amber' | 'red' }) {
+function SummaryBox({
+  value,
+  label,
+  sub,
+  color,
+}: {
+  value: number;
+  label: string;
+  sub: string;
+  color: 'blue' | 'amber' | 'red';
+}) {
   const colors = {
     blue: { val: 'text-blue-400', bg: 'border-blue-500/20' },
     amber: { val: 'text-amber-400', bg: 'border-amber-500/20' },

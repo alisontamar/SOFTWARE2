@@ -1,23 +1,28 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Eye, Search, Filter, UserPlus, ChevronLeft, ChevronRight } from 'lucide-react';
-import { internos, Interno } from '../data/mockData';
+import { internos } from '../data/mockData';
+import { SituacionBadge, BeneficioBadge } from '../utils/badges';
 
-interface InternosProps {
-  searchValue: string;
-  onViewExpediente: (interno: Interno) => void;
-}
-
-export default function Internos({ searchValue, onViewExpediente }: InternosProps) {
+export default function Internos() {
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const [recinto, setRecinto] = useState('Todos los Recintos');
-  const [delito, setDelito] = useState('Todos los Delitos');
   const [situacion, setSituacion] = useState('Todas');
-  const [localSearch, setLocalSearch] = useState(searchValue);
+  const [localSearch, setLocalSearch] = useState(searchParams.get('q') ?? '');
+
+  useEffect(() => {
+    const q = searchParams.get('q');
+    if (q !== null) setLocalSearch(q);
+  }, [searchParams]);
 
   const filtered = internos.filter((i) => {
-    const matchSearch = !localSearch ||
-      i.nombre.toLowerCase().includes(localSearch.toLowerCase()) ||
-      i.ci.includes(localSearch) ||
-      i.id.toLowerCase().includes(localSearch.toLowerCase());
+    const q = localSearch.toLowerCase();
+    const matchSearch =
+      !q ||
+      i.nombre.toLowerCase().includes(q) ||
+      i.ci.includes(q) ||
+      i.id.toLowerCase().includes(q);
     const matchRecinto = recinto === 'Todos los Recintos' || i.recintoActual === recinto;
     const matchSituacion = situacion === 'Todas' || i.situacionJuridica === situacion;
     return matchSearch && matchRecinto && matchSituacion;
@@ -28,7 +33,9 @@ export default function Internos({ searchValue, onViewExpediente }: InternosProp
       <div className="flex items-start justify-between">
         <div>
           <h1 className="text-2xl font-bold text-white">Listado General de Internos</h1>
-          <p className="text-sm text-gray-400 mt-1">Gestión y consulta centralizada de expedientes judiciales de la población penitenciaria.</p>
+          <p className="text-sm text-gray-400 mt-1">
+            Gestión y consulta centralizada de expedientes judiciales de la población penitenciaria.
+          </p>
         </div>
         <button className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2.5 rounded-lg transition-colors">
           <UserPlus size={15} />
@@ -47,23 +54,9 @@ export default function Internos({ searchValue, onViewExpediente }: InternosProp
             >
               <option>Todos los Recintos</option>
               <option>Penitenciaría Central El Abra</option>
-              <option>San Sebastián Varones</option>
+              <option>San Sebastián</option>
               <option>Centro Femenino San Pablo</option>
               <option>Unidad de Máxima Seguridad</option>
-            </select>
-          </div>
-          <div className="flex-1 min-w-48">
-            <label className="text-xs text-gray-500 mb-1.5 block">Delito</label>
-            <select
-              value={delito}
-              onChange={(e) => setDelito(e.target.value)}
-              className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm text-gray-200 focus:outline-none focus:border-blue-500"
-            >
-              <option>Todos los Delitos</option>
-              <option>Robo con agravantes</option>
-              <option>Homicidio</option>
-              <option>Tráfico de sustancias controladas</option>
-              <option>Estafa agravada</option>
             </select>
           </div>
           <div className="flex-1 min-w-40">
@@ -90,9 +83,12 @@ export default function Internos({ searchValue, onViewExpediente }: InternosProp
               className="w-full bg-gray-800 border border-gray-700 rounded-lg pl-9 pr-4 py-2 text-sm text-gray-200 focus:outline-none focus:border-blue-500"
             />
           </div>
-          <button className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors h-9">
+          <button
+            onClick={() => setLocalSearch('')}
+            className="flex items-center gap-2 bg-gray-700 hover:bg-gray-600 text-gray-200 text-sm font-medium px-4 py-2 rounded-lg transition-colors h-9"
+          >
             <Filter size={14} />
-            Buscar
+            Limpiar
           </button>
         </div>
       </div>
@@ -110,51 +106,64 @@ export default function Internos({ searchValue, onViewExpediente }: InternosProp
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-800">
-            {filtered.map((interno) => (
-              <tr key={interno.id} className="hover:bg-gray-800/50 transition-colors">
-                <td className="px-5 py-3.5">
-                  <div className="flex items-center gap-3">
-                    <div className="w-9 h-9 rounded-full bg-gray-700 flex items-center justify-center text-xs font-bold text-white flex-shrink-0">
-                      {interno.nombre.split(',')[0].charAt(0)}{interno.nombre.split(' ')[1]?.charAt(0) || ''}
-                    </div>
-                    <div>
-                      <p className="text-sm font-medium text-white">{interno.nombre}</p>
-                      <p className="text-xs text-gray-500">{interno.id}</p>
-                    </div>
-                  </div>
-                </td>
-                <td className="px-4 py-3.5 text-sm text-gray-300">{interno.ci}</td>
-                <td className="px-4 py-3.5 text-sm text-gray-300">{interno.recintoActual}</td>
-                <td className="px-4 py-3.5">
-                  <SituacionBadge value={interno.situacionJuridica} />
-                </td>
-                <td className="px-4 py-3.5">
-                  {interno.estadoBeneficio && <BeneficioBadge value={interno.estadoBeneficio} />}
-                </td>
-                <td className="px-5 py-3.5 text-right">
-                  <button
-                    onClick={() => onViewExpediente(interno)}
-                    className="inline-flex items-center gap-1.5 text-blue-400 hover:text-blue-300 transition-colors text-sm"
-                  >
-                    <Eye size={14} />
-                    Ver
-                  </button>
+            {filtered.length === 0 ? (
+              <tr>
+                <td colSpan={6} className="px-5 py-10 text-center text-sm text-gray-500">
+                  No se encontraron internos con los filtros seleccionados.
                 </td>
               </tr>
-            ))}
+            ) : (
+              filtered.map((interno) => (
+                <tr
+                  key={interno.id}
+                  className="hover:bg-gray-800/50 transition-colors cursor-pointer"
+                  onClick={() => navigate(`/expediente/${interno.id}`)}
+                >
+                  <td className="px-5 py-3.5">
+                    <div className="flex items-center gap-3">
+                      <div className="w-9 h-9 rounded-full bg-gray-700 flex items-center justify-center text-xs font-bold text-white flex-shrink-0">
+                        {interno.nombre.charAt(0)}
+                        {interno.nombre.split(' ')[1]?.charAt(0) ?? ''}
+                      </div>
+                      <div>
+                        <p className="text-sm font-medium text-white">{interno.nombre}</p>
+                        <p className="text-xs text-gray-500">{interno.id}</p>
+                      </div>
+                    </div>
+                  </td>
+                  <td className="px-4 py-3.5 text-sm text-gray-300">{interno.ci}</td>
+                  <td className="px-4 py-3.5 text-sm text-gray-300">{interno.recintoActual}</td>
+                  <td className="px-4 py-3.5">
+                    <SituacionBadge value={interno.situacionJuridica} />
+                  </td>
+                  <td className="px-4 py-3.5">
+                    {interno.estadoBeneficio && <BeneficioBadge value={interno.estadoBeneficio} />}
+                  </td>
+                  <td className="px-5 py-3.5 text-right" onClick={(e) => e.stopPropagation()}>
+                    <button
+                      onClick={() => navigate(`/expediente/${interno.id}`)}
+                      className="inline-flex items-center gap-1.5 text-blue-400 hover:text-blue-300 transition-colors text-sm"
+                    >
+                      <Eye size={14} />
+                      Ver
+                    </button>
+                  </td>
+                </tr>
+              ))
+            )}
           </tbody>
         </table>
         <div className="px-5 py-3.5 border-t border-gray-800 flex items-center justify-between">
-          <p className="text-xs text-gray-500">Mostrando 1 a {filtered.length} de {filtered.length} internos</p>
+          <p className="text-xs text-gray-500">
+            Mostrando {filtered.length} de {internos.length} internos
+          </p>
           <div className="flex items-center gap-1">
             <button className="w-8 h-8 rounded-lg bg-gray-800 border border-gray-700 flex items-center justify-center text-gray-400 hover:text-white transition-colors">
               <ChevronLeft size={14} />
             </button>
-            {[1, 2, 3].map(n => (
-              <button key={n} className={`w-8 h-8 rounded-lg border text-sm font-medium transition-colors ${n === 1 ? 'bg-blue-600 border-blue-600 text-white' : 'bg-gray-800 border-gray-700 text-gray-400 hover:text-white'}`}>
-                {n}
-              </button>
-            ))}
+            <button className="w-8 h-8 rounded-lg border text-sm font-medium transition-colors bg-blue-600 border-blue-600 text-white">
+              1
+            </button>
             <button className="w-8 h-8 rounded-lg bg-gray-800 border border-gray-700 flex items-center justify-center text-gray-400 hover:text-white transition-colors">
               <ChevronRight size={14} />
             </button>
@@ -163,18 +172,4 @@ export default function Internos({ searchValue, onViewExpediente }: InternosProp
       </div>
     </div>
   );
-}
-
-function SituacionBadge({ value }: { value: string }) {
-  if (value === 'Condenado') return <span className="text-xs font-medium px-2.5 py-1 rounded-full bg-red-500/15 text-red-400 border border-red-500/25">Condenado</span>;
-  if (value === 'Preventivo') return <span className="text-xs font-medium px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-400 border border-amber-500/25">Preventivo</span>;
-  return <span className="text-xs font-medium px-2.5 py-1 rounded-full bg-blue-500/15 text-blue-400 border border-blue-500/25">{value}</span>;
-}
-
-function BeneficioBadge({ value }: { value: string }) {
-  if (value === 'LISTO PARA INDULTO') return <span className="text-xs font-semibold px-2 py-0.5 rounded bg-blue-600/20 text-blue-400">Listo para Indulto</span>;
-  if (value === 'EN REVISION') return <span className="text-xs font-semibold px-2 py-0.5 rounded bg-amber-600/20 text-amber-400">En Revisión</span>;
-  if (value === 'REQUISITOS COMPLETOS') return <span className="text-xs font-semibold px-2 py-0.5 rounded bg-emerald-600/20 text-emerald-400">Req. Completos</span>;
-  if (value === 'OBSERVADO') return <span className="text-xs font-semibold px-2 py-0.5 rounded bg-red-600/20 text-red-400">Observado</span>;
-  return null;
 }

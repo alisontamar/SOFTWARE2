@@ -1,8 +1,8 @@
-import { ReactNode } from 'react';
+import { ReactNode, useState } from 'react';
+import { useNavigate, useLocation } from 'react-router-dom';
 import {
   LayoutDashboard,
   Users,
-  FileText,
   Shield,
   Bell,
   Settings,
@@ -11,25 +11,37 @@ import {
   Wifi,
   LogOut,
 } from 'lucide-react';
-
-type Page = 'dashboard' | 'internos' | 'expediente' | 'beneficios';
-
-interface LayoutProps {
-  children: ReactNode;
-  currentPage: Page;
-  onNavigate: (page: Page) => void;
-  searchValue?: string;
-  onSearch?: (v: string) => void;
-}
+import { useAuth } from '../contexts/AuthContext';
 
 const navItems = [
-  { id: 'dashboard' as Page, label: 'Dashboard', icon: LayoutDashboard },
-  { id: 'internos' as Page, label: 'Internos', icon: Users },
-  { id: 'expediente' as Page, label: 'Expediente Único', icon: FileText },
-  { id: 'beneficios' as Page, label: 'Beneficios Legales', icon: Shield },
+  { path: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
+  { path: '/internos', label: 'Internos', icon: Users },
+  { path: '/beneficios', label: 'Beneficios Legales', icon: Shield },
 ];
 
-export default function Layout({ children, currentPage, onNavigate, searchValue = '', onSearch }: LayoutProps) {
+export default function Layout({ children }: { children: ReactNode }) {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const { user, logout } = useAuth();
+  const [search, setSearch] = useState('');
+
+  const handleSearchKey = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter' && search.trim()) {
+      navigate(`/internos?q=${encodeURIComponent(search.trim())}`);
+      setSearch('');
+    }
+  };
+
+  const handleLogout = () => {
+    logout();
+    navigate('/login', { replace: true });
+  };
+
+  const isActive = (path: string) =>
+    path === '/dashboard'
+      ? location.pathname === '/dashboard' || location.pathname === '/'
+      : location.pathname.startsWith(path);
+
   return (
     <div className="flex h-screen bg-gray-950 text-gray-100 overflow-hidden">
       <aside className="w-64 flex-shrink-0 bg-gray-900 border-r border-gray-800 flex flex-col">
@@ -46,22 +58,27 @@ export default function Layout({ children, currentPage, onNavigate, searchValue 
         </div>
 
         <nav className="flex-1 p-4 space-y-1">
-          <p className="text-xs font-semibold text-gray-500 uppercase tracking-widest mb-3 px-2">Principal</p>
-          {navItems.map(({ id, label, icon: Icon }) => (
-            <button
-              key={id}
-              onClick={() => onNavigate(id)}
-              className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-all ${
-                currentPage === id
-                  ? 'bg-blue-600/20 text-blue-400 font-medium'
-                  : 'text-gray-400 hover:bg-gray-800 hover:text-gray-100'
-              }`}
-            >
-              <Icon size={17} />
-              <span>{label}</span>
-              {currentPage === id && <ChevronRight size={14} className="ml-auto" />}
-            </button>
-          ))}
+          <p className="text-xs font-semibold text-gray-500 uppercase tracking-widest mb-3 px-2">
+            Principal
+          </p>
+          {navItems.map(({ path, label, icon: Icon }) => {
+            const active = isActive(path);
+            return (
+              <button
+                key={path}
+                onClick={() => navigate(path)}
+                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-all ${
+                  active
+                    ? 'bg-blue-600/20 text-blue-400 font-medium'
+                    : 'text-gray-400 hover:bg-gray-800 hover:text-gray-100'
+                }`}
+              >
+                <Icon size={17} />
+                <span>{label}</span>
+                {active && <ChevronRight size={14} className="ml-auto" />}
+              </button>
+            );
+          })}
         </nav>
 
         <div className="p-4 border-t border-gray-800 space-y-3">
@@ -70,14 +87,18 @@ export default function Layout({ children, currentPage, onNavigate, searchValue 
             <span className="text-xs text-emerald-400 font-medium">Interoperabilidad Activa</span>
           </div>
           <div className="flex items-center gap-3 px-2">
-            <div className="w-8 h-8 rounded-full bg-gray-700 flex items-center justify-center text-xs font-bold text-white">
-              AD
+            <div className="w-8 h-8 rounded-full bg-gray-700 flex items-center justify-center text-xs font-bold text-white flex-shrink-0">
+              {user?.initials ?? 'US'}
             </div>
             <div className="flex-1 min-w-0">
-              <p className="text-xs font-medium text-white truncate">Admin. Central</p>
-              <p className="text-xs text-gray-500">El Abra</p>
+              <p className="text-xs font-medium text-white truncate">{user?.name ?? 'Usuario'}</p>
+              <p className="text-xs text-gray-500">{user?.recinto ?? ''}</p>
             </div>
-            <button className="text-gray-500 hover:text-gray-300 transition-colors">
+            <button
+              onClick={handleLogout}
+              className="text-gray-500 hover:text-red-400 transition-colors"
+              title="Cerrar sesión"
+            >
               <LogOut size={15} />
             </button>
           </div>
@@ -90,9 +111,10 @@ export default function Layout({ children, currentPage, onNavigate, searchValue 
             <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" />
             <input
               type="text"
-              placeholder="Buscar interno o expediente..."
-              value={searchValue}
-              onChange={(e) => onSearch?.(e.target.value)}
+              placeholder="Buscar interno o expediente... (Enter)"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              onKeyDown={handleSearchKey}
               className="w-full bg-gray-800 border border-gray-700 rounded-lg pl-9 pr-4 py-2 text-sm text-gray-200 placeholder-gray-500 focus:outline-none focus:border-blue-500 transition-colors"
             />
           </div>
@@ -107,9 +129,7 @@ export default function Layout({ children, currentPage, onNavigate, searchValue 
           </div>
         </header>
 
-        <main className="flex-1 overflow-y-auto p-6">
-          {children}
-        </main>
+        <main className="flex-1 overflow-y-auto p-6">{children}</main>
       </div>
     </div>
   );

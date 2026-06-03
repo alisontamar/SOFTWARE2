@@ -1,25 +1,27 @@
+import { useNavigate } from 'react-router-dom';
 import { Users, AlertTriangle, CheckCircle, Clock, TrendingUp, Activity, Building2 } from 'lucide-react';
 import { recintos, alertasRecientes, internos } from '../data/mockData';
 
-interface DashboardProps {
-  onNavigate: (page: 'internos' | 'beneficios' | 'expediente') => void;
-}
+export default function Dashboard() {
+  const navigate = useNavigate();
 
-export default function Dashboard({ onNavigate }: DashboardProps) {
-  const totalInternos = 156;
-  const listosIndulto = internos.filter(i => i.estadoBeneficio === 'LISTO PARA INDULTO' || i.estadoBeneficio === 'REQUISITOS COMPLETOS').length;
-  const enRevision = internos.filter(i => i.estadoBeneficio === 'EN REVISION').length;
-  const observados = internos.filter(i => i.estadoBeneficio === 'OBSERVADO').length;
+  const listosIndulto = internos.filter(
+    (i) => i.estadoBeneficio === 'LISTO PARA INDULTO' || i.estadoBeneficio === 'REQUISITOS COMPLETOS'
+  ).length;
+  const enRevision = internos.filter((i) => i.estadoBeneficio === 'EN REVISION').length;
+  const observados = internos.filter((i) => i.estadoBeneficio === 'OBSERVADO').length;
 
   return (
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold text-white">Panel de Control</h1>
-        <p className="text-sm text-gray-400 mt-1">Sistema Unificado de Gestión Penitenciaria — Cochabamba</p>
+        <p className="text-sm text-gray-400 mt-1">
+          Sistema Unificado de Gestión Penitenciaria — Cochabamba
+        </p>
       </div>
 
       <div className="grid grid-cols-4 gap-4">
-        <StatCard icon={<Users size={20} />} label="Total Internos" value={totalInternos.toString()} sub="En todos los recintos" color="blue" />
+        <StatCard icon={<Users size={20} />} label="Total Internos" value="156" sub="En todos los recintos" color="blue" />
         <StatCard icon={<CheckCircle size={20} />} label="Listos para Proceso" value={listosIndulto.toString()} sub="Requisitos completos" color="emerald" />
         <StatCard icon={<Clock size={20} />} label="En Validación Judicial" value={enRevision.toString()} sub="Pendientes de revisión" color="amber" />
         <StatCard icon={<AlertTriangle size={20} />} label="Casos Observados" value={observados.toString()} sub="Requieren atención" color="red" />
@@ -36,7 +38,7 @@ export default function Dashboard({ onNavigate }: DashboardProps) {
               <p className="text-xs text-gray-500 mt-0.5">Nivel de hacinamiento actual</p>
             </div>
             <button
-              onClick={() => onNavigate('internos')}
+              onClick={() => navigate('/internos')}
               className="text-xs text-blue-400 hover:text-blue-300 transition-colors"
             >
               Ver internos
@@ -81,10 +83,19 @@ export default function Dashboard({ onNavigate }: DashboardProps) {
           </div>
           <div className="space-y-3">
             {alertasRecientes.map((a, i) => (
-              <div key={i} className="flex gap-3 p-3 rounded-lg bg-gray-800/60 hover:bg-gray-800 transition-colors cursor-pointer">
-                <div className={`w-2 h-2 rounded-full mt-1.5 flex-shrink-0 ${
-                  a.urgencia === 'alta' ? 'bg-red-500' : a.urgencia === 'media' ? 'bg-amber-500' : 'bg-blue-500'
-                }`} />
+              <div
+                key={i}
+                className="flex gap-3 p-3 rounded-lg bg-gray-800/60 hover:bg-gray-800 transition-colors cursor-pointer"
+              >
+                <div
+                  className={`w-2 h-2 rounded-full mt-1.5 flex-shrink-0 ${
+                    a.urgencia === 'alta'
+                      ? 'bg-red-500'
+                      : a.urgencia === 'media'
+                      ? 'bg-amber-500'
+                      : 'bg-blue-500'
+                  }`}
+                />
                 <div className="min-w-0">
                   <p className="text-xs text-gray-200 leading-snug">{a.mensaje}</p>
                   <p className="text-xs text-gray-500 mt-0.5">{a.fecha}</p>
@@ -107,19 +118,19 @@ export default function Dashboard({ onNavigate }: DashboardProps) {
             title="Registrar nuevo interno"
             desc="Crear expediente electrónico"
             color="blue"
-            onClick={() => onNavigate('internos')}
+            onClick={() => navigate('/internos')}
           />
           <QuickAction
             title="Revisar beneficios legales"
             desc="Panel de indultos y amnistías"
             color="emerald"
-            onClick={() => onNavigate('beneficios')}
+            onClick={() => navigate('/beneficios')}
           />
           <QuickAction
             title="Consultar expediente"
             desc="Buscar por CI o nombre"
             color="amber"
-            onClick={() => onNavigate('expediente')}
+            onClick={() => navigate('/internos')}
           />
         </div>
       </div>
@@ -127,7 +138,13 @@ export default function Dashboard({ onNavigate }: DashboardProps) {
   );
 }
 
-function StatCard({ icon, label, value, sub, color }: {
+function StatCard({
+  icon,
+  label,
+  value,
+  sub,
+  color,
+}: {
   icon: React.ReactNode;
   label: string;
   value: string;
@@ -142,9 +159,7 @@ function StatCard({ icon, label, value, sub, color }: {
   };
   return (
     <div className="bg-gray-900 rounded-xl border border-gray-800 p-5">
-      <div className={`inline-flex p-2.5 rounded-lg border ${colors[color]} mb-3`}>
-        {icon}
-      </div>
+      <div className={`inline-flex p-2.5 rounded-lg border ${colors[color]} mb-3`}>{icon}</div>
       <p className="text-2xl font-bold text-white">{value}</p>
       <p className="text-sm font-medium text-gray-300 mt-0.5">{label}</p>
       <p className="text-xs text-gray-500 mt-0.5">{sub}</p>
@@ -152,7 +167,12 @@ function StatCard({ icon, label, value, sub, color }: {
   );
 }
 
-function QuickAction({ title, desc, color, onClick }: {
+function QuickAction({
+  title,
+  desc,
+  color,
+  onClick,
+}: {
   title: string;
   desc: string;
   color: 'blue' | 'emerald' | 'amber';
