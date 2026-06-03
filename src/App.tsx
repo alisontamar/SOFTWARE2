@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import Layout from './components/Layout';
+import Login from './components/Login';
 import Dashboard from './pages/Dashboard';
 import Internos from './pages/Internos';
 import Expediente from './pages/Expediente';
@@ -12,6 +13,11 @@ export default function App() {
   const [page, setPage] = useState<Page>('dashboard');
   const [searchValue, setSearchValue] = useState('');
   const [selectedInterno, setSelectedInterno] = useState<Interno | null>(null);
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
+
+  const handleLogin = () => {
+    setIsLoggedIn(true);
+  };
 
   const handleViewExpediente = (interno: Interno) => {
     setSelectedInterno(interno);
@@ -22,6 +28,10 @@ export default function App() {
     setPage(p);
     if (p !== 'expediente') setSelectedInterno(null);
   };
+
+  if (!isLoggedIn) {
+    return <Login onLogin={handleLogin} />;
+  }
 
   return (
     <Layout
