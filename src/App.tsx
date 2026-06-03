@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import Layout from './components/Layout';
-import Login from './components/Login';
 import Dashboard from './pages/Dashboard';
 import Internos from './pages/Internos';
 import Expediente from './pages/Expediente';
@@ -16,11 +15,6 @@ export default function App() {
   const [page, setPage] = useState<Page>('dashboard');
   const [searchValue, setSearchValue] = useState('');
   const [selectedInterno, setSelectedInterno] = useState<Interno | null>(null);
-  const [isLoggedIn, setIsLoggedIn] = useState(false);
-
-  const handleLogin = () => {
-    setIsLoggedIn(true);
-  };
 
   const [session, setSession] = useState<Session | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
@@ -56,7 +50,6 @@ export default function App() {
     }
   };
 
-<<<<<<< HEAD
   const handleLogout = async () => {
     await supabase.auth.signOut();
 
@@ -75,10 +68,6 @@ export default function App() {
 
   if (!session) {
     return <Login />;
-=======
-  if (!isLoggedIn) {
-    return <Login onLogin={handleLogin} />;
->>>>>>> 59194ab7670288cabf553e0e4ad2f776e7e8da6e
   }
 
   return (
