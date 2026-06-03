@@ -1,330 +1,752 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import jsPDF from 'jspdf';
+import html2canvas from 'html2canvas';
 import {
-  User, Scale, Heart, Star, Download, RefreshCw, ArrowLeftRight,
-  MapPin, Fingerprint, Calendar, Flag, CheckCircle, XCircle, ChevronLeft
+  ArrowLeft,
+  User,
+  Shield,
+  FileText,
+  HeartPulse,
+  Activity,
+  CheckCircle,
+  XCircle,
+  AlertTriangle,
+  Fingerprint,
+  Building2,
+  Calendar,
+  Scale,
+  Download,
+  Printer,
+  Pencil,
 } from 'lucide-react';
-import { Interno, internos } from '../data/mockData';
+import { Interno } from '../types/database';
+import HistoriaClinicaModal from '../components/HistoriaClinicaModal';
+import ConductaModal from '../components/ConductaModal';
+import {
+  HistoriaClinicaFormData,
+  updateHistoriaClinicaInterno,
+  ConductaFormData,
+  updateConductaInterno,
+} from '../services/internosService';
 
 interface ExpedienteProps {
   selected: Interno | null;
   onBack: () => void;
 }
 
-type Tab = 'general' | 'juridica' | 'medica' | 'conducta';
+export default function Expediente({
+  selected,
+  onBack,
+}: ExpedienteProps) {
+  const [internoActual, setInternoActual] = useState<Interno | null>(selected);
+  const [historiaOpen, setHistoriaOpen] = useState(false);
+  const [conductaOpen, setConductaOpen] = useState(false);
+  const expedienteRef = useRef<HTMLDivElement>(null);
+  const [exportandoPDF, setExportandoPDF] = useState(false);
 
-export default function Expediente({ selected, onBack }: ExpedienteProps) {
-  const [activeTab, setActiveTab] = useState<Tab>('general');
-  const [currentInterno, setCurrentInterno] = useState<Interno>(selected || internos[0]);
+  useEffect(() => {
+    setInternoActual(selected);
+  }, [selected]);
 
-  const interno = currentInterno;
+  const exportarPDF = async () => {
+    if (!expedienteRef.current) return;
 
-  const tabs: { id: Tab; label: string; icon: React.ReactNode }[] = [
-    { id: 'general', label: 'Datos Generales', icon: <User size={14} /> },
-    { id: 'juridica', label: 'Situación Jurídica', icon: <Scale size={14} /> },
-    { id: 'medica', label: 'Historial Médico', icon: <Heart size={14} /> },
-    { id: 'conducta', label: 'Conducta y Rehab.', icon: <Star size={14} /> },
-  ];
+    try {
+      setExportandoPDF(true);
 
-  return (
-    <div className="space-y-5">
-      <div className="flex items-center gap-3">
+      const canvas = await html2canvas(expedienteRef.current, {
+        scale: 2,
+        backgroundColor: '#030712',
+        useCORS: true,
+      });
+
+      const imgData = canvas.toDataURL('image/png');
+
+      const pdf = new jsPDF('p', 'mm', 'a4');
+
+      const pageWidth = pdf.internal.pageSize.getWidth();
+      const pageHeight = pdf.internal.pageSize.getHeight();
+
+      const imgWidth = pageWidth;
+      const imgHeight = (canvas.height * imgWidth) / canvas.width;
+
+      let heightLeft = imgHeight;
+      let position = 0;
+
+      pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
+      heightLeft -= pageHeight;
+
+      while (heightLeft > 0) {
+        position = heightLeft - imgHeight;
+        pdf.addPage();
+        pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
+        heightLeft -= pageHeight;
+      }
+
+      const nombreArchivo = `expediente-${interno.id}.pdf`;
+      pdf.save(nombreArchivo);
+    } catch (error) {
+      console.error('Error exportando PDF:', error);
+      alert('No se pudo exportar el expediente a PDF.');
+    } finally {
+      setExportandoPDF(false);
+    }
+  };
+
+  if (!internoActual) {
+    return (
+      <div className="bg-gray-900 border border-gray-800 rounded-xl p-8 text-center">
+        <div className="w-14 h-14 rounded-xl bg-gray-800 flex items-center justify-center mx-auto mb-4">
+          <FileText size={24} className="text-gray-500" />
+        </div>
+
+        <h1 className="text-xl font-bold text-white">
+          No hay expediente seleccionado
+        </h1>
+
+        <p className="text-sm text-gray-400 mt-2">
+          Selecciona un interno desde el listado general o desde beneficios legales para visualizar su expediente.
+        </p>
+
         <button
           onClick={onBack}
-          className="flex items-center gap-1.5 text-gray-400 hover:text-white transition-colors text-sm"
+          className="mt-5 inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2.5 rounded-lg transition-colors"
         >
-          <ChevronLeft size={16} />
-          Volver
+          <ArrowLeft size={15} />
+          Volver al listado
         </button>
-        <div className="h-4 w-px bg-gray-700" />
-        <div>
-          <h1 className="text-xl font-bold text-white">Expediente Único</h1>
-          <p className="text-xs text-gray-400">Sistema de Gestión Penitenciaria</p>
-        </div>
-        <div className="ml-auto flex gap-2">
-          <button className="flex items-center gap-2 bg-gray-800 hover:bg-gray-700 border border-gray-700 text-gray-300 text-sm px-3.5 py-2 rounded-lg transition-colors">
-            <Download size={14} />
-            Exportar
-          </button>
-          <button className="flex items-center gap-2 bg-gray-800 hover:bg-gray-700 border border-gray-700 text-gray-300 text-sm px-3.5 py-2 rounded-lg transition-colors">
-            <RefreshCw size={14} />
-            Actualizar
-          </button>
-          <button className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-sm px-3.5 py-2 rounded-lg transition-colors">
-            <ArrowLeftRight size={14} />
-            Traslado
-          </button>
-        </div>
       </div>
+    );
+  }
 
-      {selected === null && (
-        <div className="bg-gray-900 rounded-xl border border-gray-800 p-4">
-          <p className="text-sm text-gray-400 mb-3">Seleccionar interno:</p>
-          <div className="flex flex-wrap gap-2">
-            {internos.map(i => (
-              <button
-                key={i.id}
-                onClick={() => setCurrentInterno(i)}
-                className={`text-xs px-3 py-1.5 rounded-lg border transition-colors ${currentInterno.id === i.id ? 'bg-blue-600/20 border-blue-500/40 text-blue-400' : 'bg-gray-800 border-gray-700 text-gray-400 hover:text-white'}`}
-              >
-                {i.nombre}
-              </button>
-            ))}
+  const interno = internoActual;
+  const requisitos = interno.requisitos;
+  const historia = interno.historiaClinica;
+  const conducta = interno.conducta;
+
+  const guardarHistoriaClinica = async (
+    internoId: string,
+    historiaActualizada: HistoriaClinicaFormData
+  ) => {
+    await updateHistoriaClinicaInterno(internoId, historiaActualizada);
+
+    setInternoActual((prev) => {
+      if (!prev) return prev;
+
+      return {
+        ...prev,
+        historiaClinica: {
+          grupoSanguineo: historiaActualizada.grupoSanguineo,
+          alergias: historiaActualizada.alergias,
+          enfermedades: historiaActualizada.enfermedades,
+          ultimaRevision: historiaActualizada.ultimaRevision,
+        },
+      };
+    });
+  };
+
+  const guardarConducta = async (
+    internoId: string,
+    conductaActualizada: ConductaFormData
+  ) => {
+    await updateConductaInterno(internoId, conductaActualizada);
+
+    setInternoActual((prev) => {
+      if (!prev) return prev;
+
+      return {
+        ...prev,
+        conducta: {
+          calificacion: conductaActualizada.calificacion,
+          incidentes: conductaActualizada.incidentes,
+          actividadesReinsercion:
+            conductaActualizada.actividadesReinsercion,
+        },
+      };
+    });
+  };
+
+  const requisitosItems = [
+    {
+      label: 'Sentencia ejecutoriada',
+      value: requisitos.sentenciaEjecutoriada,
+    },
+    {
+      label: 'Conducta buena',
+      value: requisitos.conductaBuena,
+    },
+    {
+      label: 'Pena cumplida mínima',
+      value: requisitos.porcentajePenaCumplida >= 50,
+      extra: `${requisitos.porcentajePenaCumplida}%`,
+    },
+    {
+      label: 'Certificado REJAP',
+      value: requisitos.certificadoREJAP,
+    },
+    {
+      label: 'Evaluación psicológica',
+      value: requisitos.evaluacionPsicologica,
+    },
+    {
+      label: 'Trabajo comunitario',
+      value: requisitos.trabajoComunitario,
+    },
+    {
+      label: 'Educación continua',
+      value: requisitos.educacionContinua,
+    },
+    {
+      label: 'Certificado de salud',
+      value: requisitos.certificadoSalud,
+    },
+    {
+      label: 'Certificado de domicilio',
+      value: requisitos.certificadoDomicilio,
+    },
+    {
+      label: 'Sin deuda por daños',
+      value: requisitos.sinDeudaDanos,
+    },
+  ];
+
+  const riesgoStyle = {
+    BAJO: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30',
+    MEDIO: 'bg-amber-500/15 text-amber-400 border-amber-500/30',
+    ALTO: 'bg-red-500/15 text-red-400 border-red-500/30',
+  };
+
+  const estadoStyle: Record<string, string> = {
+    'LISTO PARA INDULTO':
+      'bg-blue-500/15 text-blue-400 border-blue-500/30',
+    'REQUISITOS COMPLETOS':
+      'bg-emerald-500/15 text-emerald-400 border-emerald-500/30',
+    'EN REVISION':
+      'bg-amber-500/15 text-amber-400 border-amber-500/30',
+    OBSERVADO:
+      'bg-red-500/15 text-red-400 border-red-500/30',
+  };
+
+  return (
+    <>
+      <HistoriaClinicaModal
+        open={historiaOpen}
+        interno={interno}
+        onClose={() => setHistoriaOpen(false)}
+        onSave={guardarHistoriaClinica}
+      />
+
+      <ConductaModal
+        open={conductaOpen}
+        interno={interno}
+        onClose={() => setConductaOpen(false)}
+        onSave={guardarConducta}
+      />
+
+      <div ref={expedienteRef} className="space-y-6">
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <button
+              onClick={onBack}
+              className="inline-flex items-center gap-2 text-sm text-gray-400 hover:text-white transition-colors mb-3"
+            >
+              <ArrowLeft size={15} />
+              Volver
+            </button>
+
+            <h1 className="text-2xl font-bold text-white">
+              Expediente Único Penitenciario
+            </h1>
+
+            <p className="text-sm text-gray-400 mt-1">
+              Consulta integral de datos personales, jurídicos, médicos, conductuales y requisitos legales del interno.
+            </p>
+          </div>
+
+          <div className="flex gap-2">
+            <button
+              onClick={() => window.print()}
+              className="flex items-center gap-2 bg-gray-800 hover:bg-gray-700 border border-gray-700 text-gray-200 text-sm font-medium px-4 py-2.5 rounded-lg transition-colors"
+            >
+              <Printer size={15} />
+              Imprimir
+            </button>
+
+            <button
+              onClick={exportarPDF}
+              disabled={exportandoPDF}
+              className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2.5 rounded-lg transition-colors disabled:opacity-60"
+            >
+              <Download size={15} />
+              {exportandoPDF ? 'Exportando...' : 'Exportar PDF'}
+            </button>
           </div>
         </div>
-      )}
 
-      <div className="bg-gray-900 rounded-xl border border-gray-800 p-5">
-        <div className="flex items-start gap-5">
-          <div className="w-16 h-16 rounded-xl bg-gray-700 flex items-center justify-center text-xl font-bold text-white flex-shrink-0">
-            {interno.nombre.split(',')[0].charAt(0)}{interno.nombre.split(' ')[1]?.charAt(0) || ''}
-          </div>
-          <div className="flex-1">
-            <div className="flex items-center gap-3 flex-wrap">
-              <h2 className="text-xl font-bold text-white">{interno.nombre}</h2>
-              <span className="text-xs font-mono text-gray-400 bg-gray-800 px-2.5 py-1 rounded-lg">#{interno.id}</span>
-              <span className="text-xs font-medium bg-emerald-500/15 text-emerald-400 border border-emerald-500/25 px-2.5 py-0.5 rounded-full">Activo</span>
+        <div className="bg-gray-900 rounded-2xl border border-gray-800 p-6">
+          <div className="flex flex-wrap items-start justify-between gap-5">
+            <div className="flex gap-4">
+              <div className="w-20 h-20 rounded-2xl bg-gray-800 border border-gray-700 flex items-center justify-center text-2xl font-bold text-white">
+                {obtenerIniciales(interno.nombre)}
+              </div>
+
+              <div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 className="text-2xl font-bold text-white">
+                    {interno.nombre}
+                  </h2>
+
+                  <span
+                    className={`text-xs font-bold px-2.5 py-1 rounded-full border ${
+                      riesgoStyle[interno.nivelRiesgo]
+                    }`}
+                  >
+                    Riesgo {interno.nivelRiesgo}
+                  </span>
+                </div>
+
+                <p className="text-sm text-gray-400 mt-1">
+                  ID: {interno.id} · CI: {interno.ci}
+                </p>
+
+                <div className="flex flex-wrap gap-2 mt-3">
+                  {interno.estadoBeneficio && (
+                    <span
+                      className={`text-xs font-bold px-3 py-1.5 rounded-lg border ${
+                        estadoStyle[interno.estadoBeneficio] ||
+                        'bg-gray-800 text-gray-300 border-gray-700'
+                      }`}
+                    >
+                      {interno.estadoBeneficio}
+                    </span>
+                  )}
+
+                  <span className="text-xs font-bold px-3 py-1.5 rounded-lg border bg-gray-800 text-gray-300 border-gray-700">
+                    {interno.situacionJuridica}
+                  </span>
+
+                  <span
+                    className={`text-xs font-bold px-3 py-1.5 rounded-lg border ${
+                      interno.huellaBiometrica
+                        ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
+                        : 'bg-red-500/15 text-red-400 border-red-500/30'
+                    }`}
+                  >
+                    {interno.huellaBiometrica
+                      ? 'Huella registrada'
+                      : 'Huella pendiente'}
+                  </span>
+                </div>
+              </div>
             </div>
-            <p className="text-sm text-gray-400 mt-1">{interno.recintoActual} — Pab. {interno.pabellon} / Celda {interno.celda}</p>
-          </div>
-          <div className="text-right flex-shrink-0">
-            <p className="text-xs text-gray-500 mb-1">Expediente Cumplido</p>
-            <div className="flex items-center gap-2 justify-end">
-              <div className="w-32 h-2 bg-gray-800 rounded-full overflow-hidden">
+
+            <div className="w-full md:w-72">
+              <div className="flex justify-between items-center mb-2">
+                <p className="text-xs text-gray-500 uppercase tracking-wider font-semibold">
+                  Expediente completado
+                </p>
+                <p className="text-sm font-bold text-white">
+                  {interno.expedienteCumplido}%
+                </p>
+              </div>
+
+              <div className="h-3 bg-gray-800 rounded-full overflow-hidden">
                 <div
-                  className="h-full bg-blue-500 rounded-full"
+                  className={`h-full rounded-full ${
+                    interno.expedienteCumplido >= 80
+                      ? 'bg-emerald-500'
+                      : interno.expedienteCumplido >= 50
+                      ? 'bg-amber-500'
+                      : 'bg-red-500'
+                  }`}
                   style={{ width: `${interno.expedienteCumplido}%` }}
                 />
               </div>
-              <span className="text-sm font-bold text-blue-400">{interno.expedienteCumplido}%</span>
-            </div>
-            <p className="text-xs text-gray-500 mt-1">Verificado hoy, 08:30 AM</p>
-          </div>
-        </div>
-      </div>
 
-      <div className="bg-gray-900 rounded-xl border border-gray-800 overflow-hidden">
-        <div className="flex border-b border-gray-800">
-          {tabs.map(tab => (
-            <button
-              key={tab.id}
-              onClick={() => setActiveTab(tab.id)}
-              className={`flex items-center gap-2 px-5 py-3.5 text-sm font-medium transition-colors border-b-2 -mb-px ${
-                activeTab === tab.id
-                  ? 'border-blue-500 text-blue-400'
-                  : 'border-transparent text-gray-500 hover:text-gray-300'
-              }`}
-            >
-              {tab.icon}
-              {tab.label}
-            </button>
-          ))}
-        </div>
-
-        <div className="p-5">
-          {activeTab === 'general' && <TabGeneral interno={interno} />}
-          {activeTab === 'juridica' && <TabJuridica interno={interno} />}
-          {activeTab === 'medica' && <TabMedica interno={interno} />}
-          {activeTab === 'conducta' && <TabConducta interno={interno} />}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function TabGeneral({ interno }: { interno: Interno }) {
-  return (
-    <div className="space-y-6">
-      <div className="grid grid-cols-4 gap-4">
-        <InfoCard icon={<Calendar size={16} />} label="Fecha Nac." value={interno.fechaNac} />
-        <InfoCard icon={<Flag size={16} />} label="Nacionalidad" value={interno.nacionalidad} />
-        <InfoCard icon={<Fingerprint size={16} />} label="Huella Digital" value={interno.huellaBiometrica ? 'Registrada' : 'Pendiente'} status={interno.huellaBiometrica ? 'ok' : 'warn'} />
-        <InfoCard icon={<MapPin size={16} />} label="Pabellón / Celda" value={`${interno.pabellon}-${interno.celda}`} />
-      </div>
-      <div className="grid grid-cols-2 gap-5">
-        <div className="bg-gray-800/50 rounded-xl p-4 border border-gray-700/50">
-          <h3 className="text-sm font-semibold text-white mb-3">Información de Seguridad</h3>
-          <table className="w-full">
-            <tbody className="divide-y divide-gray-700/50">
-              <InfoRow label="Nivel de Riesgo" value={interno.nivelRiesgo} riesgo={interno.nivelRiesgo} />
-              <InfoRow label="Fecha de Ingreso" value={interno.fechaIngreso} />
-              <InfoRow label="Delito Principal" value={interno.delitoPrincipal} />
-              <InfoRow label="Condena" value={interno.condena} />
-            </tbody>
-          </table>
-        </div>
-        <div className="bg-gray-800/50 rounded-xl p-4 border border-gray-700/50">
-          <h3 className="text-sm font-semibold text-white mb-3">Geolocalización</h3>
-          <div className="h-32 bg-gray-900 rounded-lg border border-gray-700 flex flex-col items-center justify-center gap-2">
-            <MapPin size={24} className="text-gray-600" />
-            <p className="text-xs text-gray-500 font-medium uppercase tracking-wide">{interno.recintoActual.split(' ').slice(-2).join(' ')}</p>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function TabJuridica({ interno }: { interno: Interno }) {
-  const reqs = interno.requisitos;
-  const items = [
-    { label: 'Sentencia Ejecutoriada', value: reqs.sentenciaEjecutoriada },
-    { label: 'Conducta Buena/Muy Buena', value: reqs.conductaBuena },
-    { label: `${reqs.porcentajePenaCumplida}% de la pena cumplida`, value: reqs.porcentajePenaCumplida >= 50 },
-    { label: 'Certificado REJAP vigente', value: reqs.certificadoREJAP },
-    { label: 'Sin Deuda de Daños', value: reqs.sinDeudaDanos },
-    { label: 'Certificado de Domicilio', value: reqs.certificadoDomicilio },
-  ];
-  const cumplidos = items.filter(i => i.value).length;
-
-  return (
-    <div className="space-y-5">
-      <div className="flex items-center justify-between p-4 bg-gray-800/50 rounded-xl border border-gray-700/50">
-        <div>
-          <p className="text-sm font-semibold text-white">Estado de Beneficio Legal</p>
-          <p className="text-xs text-gray-400 mt-0.5">Situación jurídica: <span className="text-gray-200">{interno.situacionJuridica}</span></p>
-        </div>
-        {interno.estadoBeneficio && (
-          <span className={`text-sm font-bold px-4 py-2 rounded-lg ${
-            interno.estadoBeneficio === 'LISTO PARA INDULTO' ? 'bg-blue-600/20 text-blue-400 border border-blue-500/30' :
-            interno.estadoBeneficio === 'REQUISITOS COMPLETOS' ? 'bg-emerald-600/20 text-emerald-400 border border-emerald-500/30' :
-            interno.estadoBeneficio === 'EN REVISION' ? 'bg-amber-600/20 text-amber-400 border border-amber-500/30' :
-            'bg-red-600/20 text-red-400 border border-red-500/30'
-          }`}>
-            {interno.estadoBeneficio}
-          </span>
-        )}
-      </div>
-      <div>
-        <div className="flex items-center justify-between mb-3">
-          <h3 className="text-sm font-semibold text-white">Requisitos del Sistema</h3>
-          <span className="text-xs text-gray-400">{cumplidos}/{items.length} cumplidos</span>
-        </div>
-        <div className="grid grid-cols-2 gap-2.5">
-          {items.map((item, i) => (
-            <div key={i} className={`flex items-center gap-3 p-3 rounded-lg border ${item.value ? 'bg-emerald-500/5 border-emerald-500/20' : 'bg-red-500/5 border-red-500/20'}`}>
-              {item.value
-                ? <CheckCircle size={16} className="text-emerald-400 flex-shrink-0" />
-                : <XCircle size={16} className="text-red-400 flex-shrink-0" />
-              }
-              <span className={`text-xs ${item.value ? 'text-emerald-300' : 'text-red-300'}`}>{item.label}</span>
-            </div>
-          ))}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function TabMedica({ interno }: { interno: Interno }) {
-  return (
-    <div className="grid grid-cols-2 gap-5">
-      <div className="space-y-4">
-        <div className="bg-gray-800/50 rounded-xl p-4 border border-gray-700/50">
-          <h3 className="text-sm font-semibold text-white mb-3">Datos Médicos</h3>
-          <div className="space-y-2">
-            <div className="flex justify-between text-sm">
-              <span className="text-gray-500">Grupo Sanguíneo</span>
-              <span className="text-white font-medium">{interno.historiaClinica.grupoSanguineo}</span>
-            </div>
-            <div className="flex justify-between text-sm">
-              <span className="text-gray-500">Última Revisión</span>
-              <span className="text-white">{interno.historiaClinica.ultimaRevision}</span>
+              <p className="text-xs text-gray-500 mt-2">
+                Este porcentaje se calcula según requisitos legales completados.
+              </p>
             </div>
           </div>
         </div>
-        <div className="bg-gray-800/50 rounded-xl p-4 border border-gray-700/50">
-          <h3 className="text-sm font-semibold text-white mb-3">Alergias</h3>
-          {interno.historiaClinica.alergias.length > 0 ? (
-            <div className="flex flex-wrap gap-2">
-              {interno.historiaClinica.alergias.map(a => (
-                <span key={a} className="text-xs px-2.5 py-1 rounded-full bg-red-500/15 text-red-400 border border-red-500/25">{a}</span>
+
+        <div className="grid grid-cols-4 gap-4">
+          <MiniStat
+            icon={<Building2 size={18} />}
+            label="Recinto actual"
+            value={interno.recintoActual}
+            color="blue"
+          />
+
+          <MiniStat
+            icon={<Scale size={18} />}
+            label="Situación jurídica"
+            value={interno.situacionJuridica}
+            color="amber"
+          />
+
+          <MiniStat
+            icon={<Calendar size={18} />}
+            label="Fecha de ingreso"
+            value={interno.fechaIngreso}
+            color="emerald"
+          />
+
+          <MiniStat
+            icon={<Fingerprint size={18} />}
+            label="Biometría"
+            value={interno.huellaBiometrica ? 'Registrada' : 'Pendiente'}
+            color={interno.huellaBiometrica ? 'emerald' : 'red'}
+          />
+        </div>
+
+        <div className="grid grid-cols-3 gap-5">
+          <SectionCard
+            title="Datos Personales"
+            icon={<User size={17} className="text-blue-400" />}
+            className="col-span-1"
+          >
+            <InfoRow label="Nombre completo" value={interno.nombre} />
+            <InfoRow label="CI" value={interno.ci} />
+            <InfoRow label="Fecha de nacimiento" value={interno.fechaNac} />
+            <InfoRow label="Nacionalidad" value={interno.nacionalidad} />
+          </SectionCard>
+
+          <SectionCard
+            title="Información Penitenciaria"
+            icon={<Shield size={17} className="text-emerald-400" />}
+            className="col-span-1"
+          >
+            <InfoRow label="Recinto" value={interno.recintoActual} />
+            <InfoRow label="Pabellón" value={interno.pabellon} />
+            <InfoRow label="Celda" value={interno.celda} />
+            <InfoRow label="Nivel de riesgo" value={interno.nivelRiesgo} />
+          </SectionCard>
+
+          <SectionCard
+            title="Situación Jurídica"
+            icon={<Scale size={17} className="text-amber-400" />}
+            className="col-span-1"
+          >
+            <InfoRow label="Situación" value={interno.situacionJuridica} />
+            <InfoRow label="Delito principal" value={interno.delitoPrincipal} />
+            <InfoRow label="Condena" value={interno.condena} />
+            <InfoRow label="Fecha ingreso" value={interno.fechaIngreso} />
+          </SectionCard>
+        </div>
+
+        <div className="grid grid-cols-3 gap-5">
+          <SectionCard
+            title="Requisitos Legales"
+            icon={<CheckCircle size={17} className="text-emerald-400" />}
+            className="col-span-2"
+          >
+            <div className="grid grid-cols-2 gap-3">
+              {requisitosItems.map((item) => (
+                <RequirementItem
+                  key={item.label}
+                  label={item.label}
+                  value={item.value}
+                  extra={item.extra}
+                />
               ))}
             </div>
-          ) : (
-            <p className="text-xs text-gray-500">Sin alergias registradas</p>
-          )}
-        </div>
-      </div>
-      <div className="bg-gray-800/50 rounded-xl p-4 border border-gray-700/50">
-        <h3 className="text-sm font-semibold text-white mb-3">Enfermedades / Condiciones</h3>
-        {interno.historiaClinica.enfermedades.length > 0 ? (
-          <div className="space-y-2">
-            {interno.historiaClinica.enfermedades.map(e => (
-              <div key={e} className="flex items-center gap-2 p-2.5 rounded-lg bg-amber-500/10 border border-amber-500/20">
-                <div className="w-2 h-2 rounded-full bg-amber-500 flex-shrink-0" />
-                <span className="text-xs text-amber-300">{e}</span>
-              </div>
-            ))}
-          </div>
-        ) : (
-          <p className="text-xs text-gray-500">Sin condiciones médicas registradas</p>
-        )}
-      </div>
-    </div>
-  );
-}
+          </SectionCard>
 
-function TabConducta({ interno }: { interno: Interno }) {
-  const calColor = {
-    'Muy Buena': 'text-emerald-400 bg-emerald-500/15 border-emerald-500/25',
-    'Buena': 'text-blue-400 bg-blue-500/15 border-blue-500/25',
-    'Regular': 'text-amber-400 bg-amber-500/15 border-amber-500/25',
-    'Mala': 'text-red-400 bg-red-500/15 border-red-500/25',
-  };
-  return (
-    <div className="grid grid-cols-2 gap-5">
-      <div className="space-y-4">
-        <div className="bg-gray-800/50 rounded-xl p-4 border border-gray-700/50">
-          <h3 className="text-sm font-semibold text-white mb-3">Calificación de Conducta</h3>
-          <div className="flex items-center gap-3">
-            <span className={`text-sm font-bold px-3 py-1.5 rounded-lg border ${calColor[interno.conducta.calificacion]}`}>
-              {interno.conducta.calificacion}
-            </span>
-            <div>
-              <p className="text-xs text-gray-400">Incidentes registrados</p>
-              <p className="text-lg font-bold text-white">{interno.conducta.incidentes}</p>
+          <SectionCard
+            title="Resumen del Beneficio"
+            icon={<AlertTriangle size={17} className="text-amber-400" />}
+            className="col-span-1"
+          >
+            <div className="space-y-4">
+              <div
+                className={`rounded-xl border p-4 ${
+                  estadoStyle[interno.estadoBeneficio || ''] ||
+                  'bg-gray-800 border-gray-700 text-gray-300'
+                }`}
+              >
+                <p className="text-xs text-gray-400">Estado actual</p>
+                <p className="text-lg font-bold mt-1">
+                  {interno.estadoBeneficio || 'Sin estado'}
+                </p>
+              </div>
+
+              <div className="bg-gray-800/60 border border-gray-700 rounded-xl p-4">
+                <p className="text-xs text-gray-400">
+                  Porcentaje de pena cumplida
+                </p>
+                <p className="text-2xl font-bold text-white mt-1">
+                  {requisitos.porcentajePenaCumplida}%
+                </p>
+
+                <div className="h-2 bg-gray-900 rounded-full overflow-hidden mt-3">
+                  <div
+                    className={`h-full rounded-full ${
+                      requisitos.porcentajePenaCumplida >= 50
+                        ? 'bg-emerald-500'
+                        : 'bg-red-500'
+                    }`}
+                    style={{
+                      width: `${Math.min(
+                        requisitos.porcentajePenaCumplida,
+                        100
+                      )}%`,
+                    }}
+                  />
+                </div>
+              </div>
             </div>
-          </div>
+          </SectionCard>
+        </div>
+
+        <div className="grid grid-cols-2 gap-5">
+          <SectionCard
+            title="Historia Clínica"
+            icon={<HeartPulse size={17} className="text-red-400" />}
+            className="col-span-1"
+            action={
+              <button
+                onClick={() => setHistoriaOpen(true)}
+                className="flex items-center gap-1.5 text-xs text-red-400 hover:text-red-300 transition-colors"
+              >
+                <Pencil size={13} />
+                Editar
+              </button>
+            }
+          >
+            <InfoRow
+              label="Grupo sanguíneo"
+              value={historia.grupoSanguineo || 'No registrado'}
+            />
+
+            <InfoRow
+              label="Última revisión"
+              value={historia.ultimaRevision || 'Pendiente'}
+            />
+
+            <TagList
+              label="Alergias"
+              items={historia.alergias}
+              emptyText="Sin alergias registradas"
+              color="red"
+            />
+
+            <TagList
+              label="Enfermedades"
+              items={historia.enfermedades}
+              emptyText="Sin enfermedades registradas"
+              color="amber"
+            />
+          </SectionCard>
+
+          <SectionCard
+            title="Conducta y Reinserción"
+            icon={<Activity size={17} className="text-blue-400" />}
+            className="col-span-1"
+            action={
+              <button
+                onClick={() => setConductaOpen(true)}
+                className="flex items-center gap-1.5 text-xs text-blue-400 hover:text-blue-300 transition-colors"
+              >
+                <Pencil size={13} />
+                Editar
+              </button>
+            }
+          >
+            <InfoRow label="Calificación" value={conducta.calificacion} />
+
+            <InfoRow
+              label="Incidentes registrados"
+              value={conducta.incidentes.toString()}
+            />
+
+            <TagList
+              label="Actividades de reinserción"
+              items={conducta.actividadesReinsercion}
+              emptyText="Sin actividades registradas"
+              color="blue"
+            />
+          </SectionCard>
         </div>
       </div>
-      <div className="bg-gray-800/50 rounded-xl p-4 border border-gray-700/50">
-        <h3 className="text-sm font-semibold text-white mb-3">Actividades de Reinserción</h3>
-        {interno.conducta.actividadesReinsercion.length > 0 ? (
-          <div className="space-y-2">
-            {interno.conducta.actividadesReinsercion.map(a => (
-              <div key={a} className="flex items-center gap-2 p-2.5 rounded-lg bg-emerald-500/10 border border-emerald-500/20">
-                <CheckCircle size={13} className="text-emerald-400 flex-shrink-0" />
-                <span className="text-xs text-emerald-300">{a}</span>
-              </div>
-            ))}
-          </div>
-        ) : (
-          <p className="text-xs text-gray-500">Sin actividades registradas</p>
+    </>
+  );
+}
+
+function SectionCard({
+  title,
+  icon,
+  children,
+  className = '',
+  action,
+}: {
+  title: string;
+  icon: React.ReactNode;
+  children: React.ReactNode;
+  className?: string;
+  action?: React.ReactNode;
+}) {
+  return (
+    <section
+      className={`bg-gray-900 rounded-xl border border-gray-800 p-5 ${className}`}
+    >
+      <div className="flex items-center justify-between gap-3 mb-4">
+        <h3 className="text-base font-semibold text-white flex items-center gap-2">
+          {icon}
+          {title}
+        </h3>
+
+        {action}
+      </div>
+
+      <div className="space-y-3">{children}</div>
+    </section>
+  );
+}
+
+function InfoRow({
+  label,
+  value,
+}: {
+  label: string;
+  value: string;
+}) {
+  return (
+    <div className="flex justify-between gap-4 border-b border-gray-800 pb-2 last:border-b-0 last:pb-0">
+      <p className="text-xs text-gray-500">{label}</p>
+      <p className="text-sm text-gray-200 text-right font-medium">
+        {value || 'No registrado'}
+      </p>
+    </div>
+  );
+}
+
+function RequirementItem({
+  label,
+  value,
+  extra,
+}: {
+  label: string;
+  value: boolean;
+  extra?: string;
+}) {
+  return (
+    <div
+      className={`flex items-start gap-3 rounded-lg border p-3 ${
+        value
+          ? 'bg-emerald-500/10 border-emerald-500/30'
+          : 'bg-red-500/10 border-red-500/30'
+      }`}
+    >
+      {value ? (
+        <CheckCircle
+          size={16}
+          className="text-emerald-400 mt-0.5 flex-shrink-0"
+        />
+      ) : (
+        <XCircle
+          size={16}
+          className="text-red-400 mt-0.5 flex-shrink-0"
+        />
+      )}
+
+      <div>
+        <p
+          className={`text-sm font-medium ${
+            value ? 'text-emerald-400' : 'text-red-400'
+          }`}
+        >
+          {label}
+        </p>
+
+        {extra && (
+          <p className="text-xs text-gray-500 mt-0.5">
+            Valor actual: {extra}
+          </p>
         )}
       </div>
     </div>
   );
 }
 
-function InfoCard({ icon, label, value, status }: { icon: React.ReactNode; label: string; value: string; status?: 'ok' | 'warn' }) {
+function MiniStat({
+  icon,
+  label,
+  value,
+  color,
+}: {
+  icon: React.ReactNode;
+  label: string;
+  value: string;
+  color: 'blue' | 'emerald' | 'amber' | 'red';
+}) {
+  const colors = {
+    blue: 'text-blue-400 bg-blue-500/10 border-blue-500/20',
+    emerald: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20',
+    amber: 'text-amber-400 bg-amber-500/10 border-amber-500/20',
+    red: 'text-red-400 bg-red-500/10 border-red-500/20',
+  };
+
   return (
-    <div className="bg-gray-800/50 rounded-xl p-4 border border-gray-700/50">
-      <div className="flex items-center gap-2 mb-2 text-blue-400">{icon}<span className="text-xs text-gray-500 uppercase tracking-wider">{label}</span></div>
-      <p className={`text-sm font-semibold ${status === 'ok' ? 'text-emerald-400' : status === 'warn' ? 'text-amber-400' : 'text-white'}`}>{value}</p>
+    <div className="bg-gray-900 rounded-xl border border-gray-800 p-4">
+      <div className={`inline-flex p-2 rounded-lg border ${colors[color]}`}>
+        {icon}
+      </div>
+
+      <p className="text-xs text-gray-500 mt-3">{label}</p>
+      <p className="text-sm text-white font-semibold mt-1 truncate">
+        {value || 'No registrado'}
+      </p>
     </div>
   );
 }
 
-function InfoRow({ label, value, riesgo }: { label: string; value: string; riesgo?: string }) {
-  const riesgoColor = riesgo === 'ALTO' ? 'text-red-400 bg-red-500/15 border border-red-500/25 px-2 py-0.5 rounded text-xs font-bold' :
-    riesgo === 'MEDIO' ? 'text-amber-400 bg-amber-500/15 border border-amber-500/25 px-2 py-0.5 rounded text-xs font-bold' :
-    riesgo === 'BAJO' ? 'text-emerald-400 bg-emerald-500/15 border border-emerald-500/25 px-2 py-0.5 rounded text-xs font-bold' : '';
+function TagList({
+  label,
+  items,
+  emptyText,
+  color,
+}: {
+  label: string;
+  items: string[];
+  emptyText: string;
+  color: 'blue' | 'red' | 'amber';
+}) {
+  const colors = {
+    blue: 'bg-blue-500/10 text-blue-400 border-blue-500/20',
+    red: 'bg-red-500/10 text-red-400 border-red-500/20',
+    amber: 'bg-amber-500/10 text-amber-400 border-amber-500/20',
+  };
+
   return (
-    <tr>
-      <td className="py-2 text-xs text-gray-500 pr-4">{label}</td>
-      <td className="py-2 text-right">
-        {riesgo ? <span className={riesgoColor}>{value}</span> : <span className="text-xs text-gray-200">{value}</span>}
-      </td>
-    </tr>
+    <div>
+      <p className="text-xs text-gray-500 mb-2">{label}</p>
+
+      {items && items.length > 0 ? (
+        <div className="flex flex-wrap gap-2">
+          {items.map((item, index) => (
+            <span
+              key={`${item}-${index}`}
+              className={`text-xs px-2.5 py-1 rounded-full border ${colors[color]}`}
+            >
+              {item}
+            </span>
+          ))}
+        </div>
+      ) : (
+        <p className="text-sm text-gray-400">{emptyText}</p>
+      )}
+    </div>
   );
+}
+
+function obtenerIniciales(nombre: string) {
+  if (!nombre) return 'NN';
+
+  const partes = nombre.replace(',', '').split(' ').filter(Boolean);
+
+  const primera = partes[0]?.charAt(0) || 'N';
+  const segunda = partes[1]?.charAt(0) || partes[0]?.charAt(1) || 'N';
+
+  return `${primera}${segunda}`.toUpperCase();
 }

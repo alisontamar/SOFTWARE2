@@ -20,6 +20,7 @@ interface LayoutProps {
   onNavigate: (page: Page) => void;
   searchValue?: string;
   onSearch?: (v: string) => void;
+  onLogout?: () => void;
 }
 
 const navItems = [
@@ -29,7 +30,7 @@ const navItems = [
   { id: 'beneficios' as Page, label: 'Beneficios Legales', icon: Shield },
 ];
 
-export default function Layout({ children, currentPage, onNavigate, searchValue = '', onSearch }: LayoutProps) {
+export default function Layout({children, currentPage, onNavigate, searchValue = '', onSearch, onLogout,}: LayoutProps) {
   return (
     <div className="flex h-screen bg-gray-950 text-gray-100 overflow-hidden">
       <aside className="w-64 flex-shrink-0 bg-gray-900 border-r border-gray-800 flex flex-col">
@@ -77,7 +78,11 @@ export default function Layout({ children, currentPage, onNavigate, searchValue 
               <p className="text-xs font-medium text-white truncate">Admin. Central</p>
               <p className="text-xs text-gray-500">El Abra</p>
             </div>
-            <button className="text-gray-500 hover:text-gray-300 transition-colors">
+            <button
+              onClick={onLogout}
+              className="text-gray-500 hover:text-red-400 transition-colors"
+              title="Cerrar sesión"
+            >
               <LogOut size={15} />
             </button>
           </div>
